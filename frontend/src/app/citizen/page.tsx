@@ -18,9 +18,8 @@ import { FloatingBackground } from "@/components/ui/FloatingBackground";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { getApiBase } from "@/lib/api";
 import { Grievance } from "@/types/civicpredict";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
 
 const WARDS_LIST = [
   { id: 1, label: "Ward 07 · Chandrasekharpur", lat: 20.3235, lng: 85.8175 },
@@ -72,7 +71,7 @@ export default function CitizenTrackerPage() {
 
   const loadPublicList = async () => {
     try {
-      const res = await fetch(`${API_BASE}/grievances/public/track`);
+      const res = await fetch(`${getApiBase()}/grievances/public/track`);
       const json = await res.json();
       const items: Grievance[] = json.data || [];
       setGrievances(items);
@@ -173,7 +172,7 @@ export default function CitizenTrackerPage() {
     const ward = WARDS_LIST.find((w) => w.id === wardId) ?? WARDS_LIST[0];
     const cat = CATEGORIES[catIdx] ?? CATEGORIES[0];
     try {
-      const res = await fetch(`${API_BASE}/grievances/public/submit`, {
+      const res = await fetch(`${getApiBase()}/grievances/public/submit`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -218,7 +217,7 @@ export default function CitizenTrackerPage() {
     setSubmitting(true);
     setMessage(null);
     try {
-      const res = await fetch(`${API_BASE}/grievances/${current.id}/citizen-feedback`, {
+      const res = await fetch(`${getApiBase()}/grievances/${current.id}/citizen-feedback`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ confirmed_resolved: confirmed, comment: comment.trim() || null }),

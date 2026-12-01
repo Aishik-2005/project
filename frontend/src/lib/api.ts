@@ -1,4 +1,13 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+export function getApiBase(): string {
+  if (process.env.NEXT_PUBLIC_API_URL) return process.env.NEXT_PUBLIC_API_URL;
+  if (typeof window !== "undefined") {
+    if (window.location.hostname === "localhost" && window.location.port === "3000") {
+      return "http://localhost:8000/api/v1";
+    }
+    return "/api/v1";
+  }
+  return process.env.BACKEND_URL ? `${process.env.BACKEND_URL}/api/v1` : "/api/v1";
+}
 
 export function getAccessToken(): string | null {
   if (typeof window === "undefined") return null;
@@ -32,7 +41,7 @@ export async function apiFetch<T>(
     headers["Authorization"] = `Bearer ${token}`;
   }
 
-  const res = await fetch(`${API_BASE}${endpoint}`, {
+  const res = await fetch(`${getApiBase()}${endpoint}`, {
     ...options,
     headers,
   });
@@ -54,6 +63,13 @@ export async function apiFetch<T>(
 }
 
 export function getWebSocketUrl(): string {
-  const wsBase = process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:8000";
-  return `${wsBase}/ws/dashboard`;
+  if (process.env.NEXT_PUBLIC_WS_URL) return `${process.env.NEXT_PUBLIC_WS_URL}/ws/dashboard`;
+  if (typeof window !== "undefined") {
+    if (window.location.hostname === "localhost" && window.location.port === "3000") {
+      return "ws://localhost:8000/ws/dashboard";
+    }
+    const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+    return `${proto}//${window.location.host}/ws/dashboard`;
+  }
+  return "/ws/dashboard";
 }
