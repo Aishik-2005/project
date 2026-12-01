@@ -1,0 +1,448 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Grievance Management — CivicPredict</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="95e3ed987e810e7c===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'critical': '#B91C1C',
+        'on-critical': '#FFFFFF',
+        'critical-container': '#FEE2E2',
+        'on-critical-container': '#7F1D1D',
+        'info': '#1D4ED8',
+        'on-info': '#FFFFFF',
+        'info-container': '#DBEAFE',
+        'on-info-container': '#1E3A8A',
+        'light-primary': '#142B45',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1E3A5F',
+        'light-on-primary-container': '#D3E4FF',
+        'light-secondary': '#2563EB',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#DBEAFE',
+        'light-on-secondary-container': '#1E3A8A',
+        'light-tertiary': '#475569',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#E2E8F0',
+        'light-on-tertiary-container': '#1E293B',
+        'light-error': '#B91C1C',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#7F1D1D',
+        'light-background': '#F5F7FA',
+        'light-on-background': '#0F172A',
+        'light-surface': '#F5F7FA',
+        'light-surface-dim': '#E2E8F0',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F8FAFC',
+        'light-surface-container': '#F1F5F9',
+        'light-surface-container-high': '#E8EDF3',
+        'light-surface-container-highest': '#DDE3EC',
+        'light-on-surface': '#0F172A',
+        'light-surface-variant': '#E2E8F0',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#CBD5E1',
+        'light-inverse-surface': '#142B45',
+        'light-inverse-on-surface': '#F8FAFC',
+        'light-inverse-primary': '#93C5FD',
+        'dark-primary': '#93C5FD',
+        'dark-on-primary': '#0F2238',
+        'dark-primary-container': '#1E3A5F',
+        'dark-on-primary-container': '#D3E4FF',
+        'dark-secondary': '#60A5FA',
+        'dark-on-secondary': '#0F172A',
+        'dark-secondary-container': '#1E40AF',
+        'dark-on-secondary-container': '#DBEAFE',
+        'dark-tertiary': '#94A3B8',
+        'dark-on-tertiary': '#0F172A',
+        'dark-tertiary-container': '#334155',
+        'dark-on-tertiary-container': '#E2E8F0',
+        'dark-error': '#FCA5A5',
+        'dark-on-error': '#7F1D1D',
+        'dark-error-container': '#991B1B',
+        'dark-on-error-container': '#FEE2E2',
+        'dark-background': '#0B111A',
+        'dark-on-background': '#F1F5F9',
+        'dark-surface': '#0B111A',
+        'dark-surface-dim': '#0B111A',
+        'dark-surface-bright': '#1E293B',
+        'dark-surface-container-lowest': '#0F172A',
+        'dark-surface-container-low': '#162032',
+        'dark-surface-container': '#1E293B',
+        'dark-surface-container-high': '#273549',
+        'dark-surface-container-highest': '#334155',
+        'dark-on-surface': '#F1F5F9',
+        'dark-surface-variant': '#334155',
+        'dark-on-surface-variant': '#CBD5E1',
+        'dark-outline': '#94A3B8',
+        'dark-outline-variant': '#334155',
+        'dark-inverse-surface': '#F1F5F9',
+        'dark-inverse-on-surface': '#0F172A',
+        'dark-inverse-primary': '#142B45',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '20px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Red Hat Text"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@400;500;600&amp;family=Red+Hat+Text:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-background text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex bg-light-background">
+    <!-- Persistent Left Sidebar -->
+    <aside class="w-[248px] shrink-0 min-h-screen bg-light-inverse-surface text-light-inverse-on-surface flex flex-col border-r border-light-primary-container">
+      <div class="px-5 py-4 border-b border-light-primary-container flex items-center gap-3">
+        <div class="w-9 h-9 rounded bg-light-secondary flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-light-on-secondary text-[20px]" aria-hidden="true">shield_with_heart</span>
+        </div>
+        <div class="min-w-0">
+          <p class="font-headline text-title-lg text-light-inverse-on-surface leading-tight">CivicPredict</p>
+          <p class="font-mono text-mono-sm text-light-on-primary-container">TX-MGT-03 · BSCC</p>
+        </div>
+      </div>
+
+      <nav class="flex-1 px-3 py-4 flex flex-col gap-1" aria-label="Primary Navigation">
+        <a href="#overview" class="flex items-center gap-3 px-3 py-2 rounded text-light-on-primary-container hover:bg-light-primary-container hover:text-light-inverse-on-surface transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dashboard</span>
+          <span data-design-text-token="label-lg" class="font-body text-label-lg">Overview</span>
+        </a>
+        <a href="#grievance-management" class="flex items-center gap-3 px-3 py-2 rounded bg-light-secondary text-light-on-secondary transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">table_rows</span>
+          <span data-design-text-token="label-lg" class="font-body text-label-lg">Grievance Management</span>
+        </a>
+        <a href="#sla-risk-prediction" class="flex items-center gap-3 px-3 py-2 rounded text-light-on-primary-container hover:bg-light-primary-container hover:text-light-inverse-on-surface transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">query_stats</span>
+          <span data-design-text-token="label-lg" class="font-body text-label-lg">SLA Risk Prediction</span>
+        </a>
+        <a href="#proactive-escalation" class="flex items-center justify-between gap-2 px-3 py-2 rounded text-light-on-primary-container hover:bg-light-primary-container hover:text-light-inverse-on-surface transition-colors duration-state-change">
+          <span class="flex items-center gap-3">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">notification_important</span>
+            <span data-design-text-token="label-lg" class="font-body text-label-lg">Proactive Escalation</span>
+          </span>
+          <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-critical text-on-critical tabular-nums">
+            <span data-design-text-token="label-sm" class="font-body text-label-sm">14</span>
+          </span>
+        </a>
+        <a href="#duplicate-detection" class="flex items-center gap-3 px-3 py-2 rounded text-light-on-primary-container hover:bg-light-primary-container hover:text-light-inverse-on-surface transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">content_copy</span>
+          <span data-design-text-token="label-lg" class="font-body text-label-lg">Duplicate Detection</span>
+        </a>
+        <a href="#department-analytics" class="flex items-center gap-3 px-3 py-2 rounded text-light-on-primary-container hover:bg-light-primary-container hover:text-light-inverse-on-surface transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">apartment</span>
+          <span data-design-text-token="label-lg" class="font-body text-label-lg">Department Analytics</span>
+        </a>
+        <a href="#ward-intelligence" class="flex items-center gap-3 px-3 py-2 rounded text-light-on-primary-container hover:bg-light-primary-container hover:text-light-inverse-on-surface transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">map</span>
+          <span data-design-text-token="label-lg" class="font-body text-label-lg">Ward Intelligence</span>
+        </a>
+        <a href="#model-performance" class="flex items-center gap-3 px-3 py-2 rounded text-light-on-primary-container hover:bg-light-primary-container hover:text-light-inverse-on-surface transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">model_training</span>
+          <span data-design-text-token="label-lg" class="font-body text-label-lg">Model Performance</span>
+        </a>
+        <a href="#audit-logs" class="flex items-center gap-3 px-3 py-2 rounded text-light-on-primary-container hover:bg-light-primary-container hover:text-light-inverse-on-surface transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">history</span>
+          <span data-design-text-token="label-lg" class="font-body text-label-lg">Audit Logs</span>
+        </a>
+        <a href="#settings" class="flex items-center gap-3 px-3 py-2 rounded text-light-on-primary-container hover:bg-light-primary-container hover:text-light-inverse-on-surface transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span>
+          <span data-design-text-token="label-lg" class="font-body text-label-lg">Settings</span>
+        </a>
+      </nav>
+
+      <div class="px-4 py-3 border-t border-light-primary-container bg-light-primary-container">
+        <p class="font-mono text-mono-sm text-light-on-primary-container">Illustrative Demo Data</p>
+        <p class="font-body text-label-sm text-light-inverse-primary">ML Engine v2.4 · SQLite</p>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="h-16 bg-light-surface-container-lowest border-b border-light-outline-variant px-6 flex items-center justify-between gap-4 sticky top-0 z-20">
+        <div class="min-w-0">
+          <p class="font-body text-label-sm text-light-outline">Bhubaneswar Smart City Corporation / Grievance Management</p>
+          <h1 class="font-headline text-headline-md text-light-on-surface truncate">Grievance Register</h1>
+        </div>
+
+        <div class="flex items-center gap-4 shrink-0">
+          <div class="relative w-64 hidden md:block">
+            <span class="material-symbols-outlined text-light-outline text-[18px] absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true">search</span>
+            <input type="search" placeholder="Search ID, ward, keyword..." aria-label="Search grievances" class="w-full pl-9 pr-3 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-low font-body text-body-sm text-light-on-surface placeholder:text-light-outline focus:border-light-secondary focus:ring-1 focus:ring-light-secondary">
+          </div>
+
+          <div class="flex items-center gap-2 px-2.5 py-1 rounded-full bg-success-container text-on-success-container">
+            <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+            <span class="font-body text-label-sm">System Online</span>
+          </div>
+
+          <button type="button" aria-label="Notifications (14 unread)" class="relative inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-light-surface-container-low">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">notifications</span>
+            <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-critical text-on-critical font-body text-label-sm flex items-center justify-center tabular-nums">14</span>
+          </button>
+
+          <div class="flex items-center gap-2.5 pl-3 border-l border-light-outline-variant">
+            <div class="w-8 h-8 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center font-headline text-label-md">AM</div>
+            <div class="hidden sm:block">
+              <p class="font-body text-label-md text-light-on-surface leading-tight">A. Mohanty</p>
+              <p class="font-body text-label-sm text-light-outline leading-tight">Addl. Commissioner</p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 p-6 flex flex-col gap-5">
+        <!-- Filter & Action Toolbar -->
+        <section aria-label="Grievance Filters" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 flex flex-col gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+            <div class="lg:col-span-2 relative">
+              <span class="material-symbols-outlined text-light-outline text-[18px] absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true">search</span>
+              <input type="search" placeholder="Filter by Complaint ID or description..." aria-label="Filter complaints" class="w-full pl-9 pr-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-low font-body text-body-sm text-light-on-surface">
+            </div>
+            <select aria-label="Filter by Category" class="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-sm text-light-on-surface">
+              <option>All Categories</option>
+              <option>Water Pipeline</option>
+              <option>Drainage &amp; Flooding</option>
+              <option>Street Lighting</option>
+              <option>Solid Waste</option>
+            </select>
+            <select aria-label="Filter by Department" class="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-sm text-light-on-surface">
+              <option>All Departments</option>
+              <option>Water Supply (PHEO)</option>
+              <option>Sanitation &amp; SWM</option>
+              <option>Roads &amp; Drainage</option>
+              <option>Street Lighting</option>
+            </select>
+            <select aria-label="Filter by Ward" class="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-sm text-light-on-surface">
+              <option>All Wards</option>
+              <option>Ward 11 · Patia</option>
+              <option>Ward 16 · Nayapalli</option>
+              <option>Ward 24 · Saheed Nagar</option>
+              <option>Ward 38 · Unit-VI</option>
+            </select>
+            <select aria-label="Filter by Risk Level" class="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-sm text-light-on-surface">
+              <option>All Risk Levels</option>
+              <option>High Risk (&gt;75%)</option>
+              <option>Medium Risk (40–75%)</option>
+              <option>Low Risk (&lt;40%)</option>
+            </select>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-light-outline-variant">
+            <div class="flex items-center gap-3">
+              <select aria-label="Filter by Status" class="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-1.5 font-body text-body-sm text-light-on-surface">
+                <option>Status: Active (All)</option>
+                <option>In Progress</option>
+                <option>Assigned</option>
+                <option>Escalated</option>
+                <option>Resolved</option>
+              </select>
+              <select aria-label="Sort by" class="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-1.5 font-body text-body-sm text-light-on-surface">
+                <option>Sort: Breach Probability (High → Low)</option>
+                <option>Sort: SLA Remaining (Urgent First)</option>
+                <option>Sort: Submission Date (Newest)</option>
+              </select>
+            </div>
+            <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded bg-light-secondary text-light-on-secondary hover:opacity-95 font-body text-label-lg cursor-pointer">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>
+              <span data-design-text-token="label-lg">Export CSV Report</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Full Grievance Table -->
+        <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden flex flex-col">
+          <div data-component-id="table-interactive" data-component-type="table" data-component-variant="interactive" class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+                <tr>
+                  <th scope="col" aria-sort="none" class="px-3 py-3 text-light-on-surface-variant whitespace-nowrap"><span data-design-text-token="label-md" class="font-body text-label-md">Complaint ID</span></th>
+                  <th scope="col" class="px-3 py-3 text-light-on-surface-variant whitespace-nowrap"><span data-design-text-token="label-md" class="font-body text-label-md">Category</span></th>
+                  <th scope="col" class="px-3 py-3 text-light-on-surface-variant"><span data-design-text-token="label-md" class="font-body text-label-md">Description</span></th>
+                  <th scope="col" class="px-3 py-3 text-light-on-surface-variant whitespace-nowrap"><span data-design-text-token="label-md" class="font-body text-label-md">Ward</span></th>
+                  <th scope="col" class="px-3 py-3 text-light-on-surface-variant whitespace-nowrap"><span data-design-text-token="label-md" class="font-body text-label-md">Department</span></th>
+                  <th scope="col" class="px-3 py-3 text-light-on-surface-variant whitespace-nowrap"><span data-design-text-token="label-md" class="font-body text-label-md">Submitted</span></th>
+                  <th scope="col" class="px-3 py-3 text-light-on-surface-variant whitespace-nowrap"><span data-design-text-token="label-md" class="font-body text-label-md">Status</span></th>
+                  <th scope="col" class="px-3 py-3 text-light-on-surface-variant whitespace-nowrap"><span data-design-text-token="label-md" class="font-body text-label-md">Priority</span></th>
+                  <th scope="col" class="px-3 py-3 text-light-on-surface-variant whitespace-nowrap"><span data-design-text-token="label-md" class="font-body text-label-md">SLA Left</span></th>
+                  <th scope="col" aria-sort="descending" class="px-3 py-3 text-light-on-surface whitespace-nowrap"><span data-design-text-token="label-md" class="font-body text-label-md inline-flex items-center gap-1">Breach Prob. <span class="material-symbols-outlined text-[14px]" aria-hidden="true">arrow_downward</span></span></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-light-outline-variant">
+                <tr class="hover:bg-light-surface-container-low cursor-pointer">
+                  <td class="px-3 py-3 font-mono text-mono-sm text-light-secondary tabular-nums whitespace-nowrap">BMC-2026-04812</td>
+                  <td class="px-3 py-3 font-body text-body-sm text-light-on-surface whitespace-nowrap">Water Pipeline</td>
+                  <td class="px-3 py-3 font-body text-body-sm text-light-on-surface-variant max-w-[220px] truncate">Main supply pipe burst near Block B2 school</td>
+                  <td class="px-3 py-3 font-body text-body-sm text-light-on-surface whitespace-nowrap">Ward 24</td>
+                  <td class="px-3 py-3 font-body text-body-sm text-light-on-surface-variant whitespace-nowrap">Water Supply (PHEO)</td>
+                  <td class="px-3 py-3 font-mono text-mono-sm text-light-outline tabular-nums whitespace-nowrap">29 Nov 2026</td>
+                  <td class="px-3 py-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full bg-info-container text-on-info-container font-body text-label-sm">In Progress</span></td>
+                  <td class="px-3 py-3 font-body text-label-sm text-critical whitespace-nowrap">Critical</td>
+                  <td class="px-3 py-3 font-mono text-mono-sm text-critical tabular-nums whitespace-nowrap">02h 14m</td>
+                  <td class="px-3 py-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full bg-critical-container text-on-critical-container font-mono text-mono-sm tabular-nums">89.4%</span></td>
+                </tr>
+                <tr class="hover:bg-light-surface-container-low cursor-pointer">
+                  <td class="px-3 py-3 font-mono text-mono-sm text-light-secondary tabular-nums whitespace-nowrap">BMC-2026-04740</td>
+                  <td class="px-3 py-3 font-body text-body-sm text-light-on-surface whitespace-nowrap">Water Quality</td>
+                  <td class="px-3 py-3 font-body text-body-sm text-light-on-surface-variant max-w-[220px] truncate">Turbid water supply in Sector 3 residential lane</td>
+                  <td class="px-3 py-3 font-body text-body-sm text-light-on-surface whitespace-nowrap">Ward 11</td>
+                  <td class="px-3 py-3 font-body text-body-sm text-light-on-surface-variant whitespace-nowrap">Water Supply (PHEO)</td>
+                  <td class="px-3 py-3 font-mono text-mono-sm text-light-outline tabular-nums whitespace-nowrap">27 Nov 2026</td>
+                  <td class="px-3 py-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full bg-critical-container text-on-critical-container font-body text-label-sm">Escalated</span></td>
+                  <td class="px-3 py-3 font-body text-label-sm text-critical whitespace-nowrap">Critical</td>
+                  <td class="px-3 py-3 font-mono text-mono-sm text-critical tabular-nums whitespace-nowrap">-04h 12m</td>
+                  <td class="px-3 py-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full bg-critical-container text-on-critical-container font-mono text-mono-sm tabular-nums">94.8%</span></td>
+                </tr>
+                <tr class="hover:bg-light-surface-container-low cursor-pointer">
+                  <td class="px-3 py-3 font-mono text-mono-sm text-light-secondary tabular-nums whitespace-nowrap">BMC-2026-04799</td>
+                  <td class="px-3 py-3 font-body text-body-sm text-light-on-surface whitespace-nowrap">Drainage</td>
+                  <td class="px-3 py-3 font-body text-body-sm text-light-on-surface-variant max-w-[220px] truncate">Stormwater culvert overflow at KIIT Square</td>
+                  <td class="px-3 py-3 font-body text-body-sm text-light-on-surface whitespace-nowrap">Ward 11</td>
+                  <td class="px-3 py-3 font-body text-body-sm text-light-on-surface-variant whitespace-nowrap">Roads &amp; Drainage</td>
+                  <td class="px-3 py-3 font-mono text-mono-sm text-light-outline tabular-nums whitespace-nowrap">29 Nov 2026</td>
+                  <td class="px-3 py-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full bg-info-container text-on-info-container font-body text-label-sm">Assigned</span></td>
+                  <td class="px-3 py-3 font-body text-label-sm text-critical whitespace-nowrap">High</td>
+                  <td class="px-3 py-3 font-mono text-mono-sm text-critical tabular-nums whitespace-nowrap">03h 40m</td>
+                  <td class="px-3 py-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full bg-critical-container text-on-critical-container font-mono text-mono-sm tabular-nums">84.1%</span></td>
+                </tr>
+                <tr class="hover:bg-light-surface-container-low cursor-pointer">
+                  <td class="px-3 py-3 font-mono text-mono-sm text-light-secondary tabular-nums whitespace-nowrap">BMC-2026-04785</td>
+                  <td class="px-3 py-3 font-body text-body-sm text-light-on-surface whitespace-nowrap">Street Lighting</td>
+                  <td class="px-3 py-3 font-body text-body-sm text-light-on-surface-variant max-w-[220px] truncate">12 LED poles non-functional on Capital Hospital Rd</td>
+                  <td class="px-3 py-3 font-body text-body-sm text-light-on-surface whitespace-nowrap">Ward 38</td>
+                  <td class="px-3 py-3 font-body text-body-sm text-light-on-surface-variant whitespace-nowrap">Street Lighting</td>
+                  <td class="px-3 py-3 font-mono text-mono-sm text-light-outline tabular-nums whitespace-nowrap">28 Nov 2026</td>
+                  <td class="px-3 py-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full bg-info-container text-on-info-container font-body text-label-sm">In Progress</span></td>
+                  <td class="px-3 py-3 font-body text-label-sm text-warning whitespace-nowrap">High</td>
+                  <td class="px-3 py-3 font-mono text-mono-sm text-warning tabular-nums whitespace-nowrap">05h 50m</td>
+                  <td class="px-3 py-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-mono text-mono-sm tabular-nums">76.8%</span></td>
+                </tr>
+                <tr class="hover:bg-light-surface-container-low cursor-pointer">
+                  <td class="px-3 py-3 font-mono text-mono-sm text-light-secondary tabular-nums whitespace-nowrap">BMC-2026-04771</td>
+                  <td class="px-3 py-3 font-body text-body-sm text-light-on-surface whitespace-nowrap">Solid Waste</td>
+                  <td class="px-3 py-3 font-body text-body-sm text-light-on-surface-variant max-w-[220px] truncate">Missed door-to-door collection in IRC Village N4</td>
+                  <td class="px-3 py-3 font-body text-body-sm text-light-on-surface whitespace-nowrap">Ward 16</td>
+                  <td class="px-3 py-3 font-body text-body-sm text-light-on-surface-variant whitespace-nowrap">Sanitation &amp; SWM</td>
+                  <td class="px-3 py-3 font-mono text-mono-sm text-light-outline tabular-nums whitespace-nowrap">28 Nov 2026</td>
+                  <td class="px-3 py-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-body text-label-sm">Pending</span></td>
+                  <td class="px-3 py-3 font-body text-label-sm text-warning whitespace-nowrap">Medium</td>
+                  <td class="px-3 py-3 font-mono text-mono-sm text-warning tabular-nums whitespace-nowrap">07h 10m</td>
+                  <td class="px-3 py-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-mono text-mono-sm tabular-nums">71.2%</span></td>
+                </tr>
+                <tr class="hover:bg-light-surface-container-low cursor-pointer">
+                  <td class="px-3 py-3 font-mono text-mono-sm text-light-secondary tabular-nums whitespace-nowrap">BMC-2026-04820</td>
+                  <td class="px-3 py-3 font-body text-body-sm text-light-on-surface whitespace-nowrap">Road Repair</td>
+                  <td class="px-3 py-3 font-body text-body-sm text-light-on-surface-variant max-w-[220px] truncate">Pothole cluster near Rupali Square bus stop</td>
+                  <td class="px-3 py-3 font-body text-body-sm text-light-on-surface whitespace-nowrap">Ward 24</td>
+                  <td class="px-3 py-3 font-body text-body-sm text-light-on-surface-variant whitespace-nowrap">Roads &amp; Drainage</td>
+                  <td class="px-3 py-3 font-mono text-mono-sm text-light-outline tabular-nums whitespace-nowrap">30 Nov 2026</td>
+                  <td class="px-3 py-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full bg-info-container text-on-info-container font-body text-label-sm">Assigned</span></td>
+                  <td class="px-3 py-3 font-body text-label-sm text-light-on-surface-variant whitespace-nowrap">Medium</td>
+                  <td class="px-3 py-3 font-mono text-mono-sm text-light-on-surface tabular-nums">19h 25m</td>
+                  <td class="px-3 py-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-mono text-mono-sm tabular-nums">28.5%</span></td>
+                </tr>
+                <tr class="hover:bg-light-surface-container-low cursor-pointer">
+                  <td class="px-3 py-3 font-mono text-mono-sm text-light-secondary tabular-nums whitespace-nowrap">BMC-2026-04718</td>
+                  <td class="px-3 py-3 font-body text-body-sm text-light-on-surface whitespace-nowrap">Sanitation</td>
+                  <td class="px-3 py-3 font-body text-body-sm text-light-on-surface-variant max-w-[220px] truncate">Community bin cleared and disinfected at Market 4</td>
+                  <td class="px-3 py-3 font-body text-body-sm text-light-on-surface whitespace-nowrap">Ward 38</td>
+                  <td class="px-3 py-3 font-body text-body-sm text-light-on-surface-variant whitespace-nowrap">Sanitation &amp; SWM</td>
+                  <td class="px-3 py-3 font-mono text-mono-sm text-light-outline tabular-nums whitespace-nowrap">26 Nov 2026</td>
+                  <td class="px-3 py-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-body text-label-sm">Resolved</span></td>
+                  <td class="px-3 py-3 font-body text-label-sm text-light-on-surface-variant whitespace-nowrap">Low</td>
+                  <td class="px-3 py-3 font-mono text-mono-sm text-success tabular-nums">Met (-3h)</td>
+                  <td class="px-3 py-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-mono text-mono-sm tabular-nums">12.0%</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination Footer -->
+          <footer class="px-4 py-3 border-t border-light-outline-variant bg-light-surface-container-low flex items-center justify-between gap-4">
+            <span class="font-body text-body-sm text-light-on-surface-variant tabular-nums">Showing 1–7 of 318 active grievances</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" disabled class="px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container text-light-on-surface-variant font-body text-label-md cursor-not-allowed">Previous</button>
+              <button type="button" class="px-2.5 py-1 rounded bg-light-primary text-light-on-primary font-mono text-mono-sm">1</button>
+              <button type="button" class="px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-mono text-mono-sm hover:bg-light-surface-container">2</button>
+              <button type="button" class="px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-mono text-mono-sm hover:bg-light-surface-container">3</button>
+              <button type="button" class="px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-label-md hover:bg-light-surface-container">Next</button>
+            </div>
+          </footer>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

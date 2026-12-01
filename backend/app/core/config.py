@@ -1,0 +1,71 @@
+"""CivicPredict Core Configuration."""
+from typing import List, Union
+from pydantic import AnyHttpUrl, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    PROJECT_NAME: str = "CivicPredict"
+    VERSION: str = "1.0.0"
+    DESCRIPTION: str = "Municipal Grievance SLA Breach Predictor & Proactive Escalation System"
+    API_V1_STR: str = "/api/v1"
+    
+    # Security
+    SECRET_KEY: str = "civicpredict_super_secure_jwt_secret_key_change_in_production_2026"
+    ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 24 hours
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+    
+    # Database (PostgreSQL + PostGIS)
+    POSTGRES_SERVER: str = "localhost"
+    POSTGRES_USER: str = "postgres"
+    POSTGRES_PASSWORD: str = "postgres"
+    POSTGRES_DB: str = "civicpredict"
+    POSTGRES_PORT: int = 5432
+    DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/civicpredict"
+    SYNC_DATABASE_URL: str = "postgresql+psycopg2://postgres:postgres@localhost:5432/civicpredict"
+    TEST_DATABASE_URL: str = "sqlite+aiosqlite:///:memory:"
+    
+    # Redis & Celery
+    REDIS_URL: str = "redis://localhost:6379/0"
+    CELERY_BROKER_URL: str = "redis://localhost:6379/0"
+    CELERY_RESULT_BACKEND: str = "redis://localhost:6379/1"
+    
+    # CORS
+    BACKEND_CORS_ORIGINS: List[str] = [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost",
+        "http://127.0.0.1",
+    ]
+    
+    # Proactive Escalation & Dynamic Priority Weights
+    # Formula: DPS = 0.40R + 0.25S + 0.20I + 0.15A
+    DPS_WEIGHT_RISK: float = 0.40
+    DPS_WEIGHT_SEVERITY: float = 0.25
+    DPS_WEIGHT_IMPACT: float = 0.20
+    DPS_WEIGHT_AGE: float = 0.15
+    
+    # Escalation Thresholds
+    ESCALATION_LEVEL1_RISK_CUTOFF: float = 75.0  # Percentage
+    ESCALATION_LEVEL2_OVERDUE_MINUTES: int = 0
+    
+    # Duplicate Detection
+    DUPLICATE_SIMILARITY_THRESHOLD: float = 0.80
+    DUPLICATE_DISTANCE_METERS: float = 150.0
+    DUPLICATE_TIME_WINDOW_HOURS: int = 48
+    
+    # Model Artifacts Path
+    MODEL_ARTIFACTS_DIR: str = "ml_artifacts"
+    
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        case_sensitive=True,
+        extra="ignore",
+    )
+
+
+settings = Settings()
