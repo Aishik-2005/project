@@ -54,9 +54,22 @@ export async function apiFetch<T>(
     throw new Error("Unauthorized");
   }
 
-  const json = await res.json();
+  const rawText = await res.text();
+  let json: { data?: T; detail?: string; message?: string } | null = null;
+  try {
+    json = rawText ? (JSON.parse(rawText) as { data?: T; detail?: string; message?: string }) : null;
+  } catch {
+    json = null;
+  }
+
   if (!res.ok) {
-    throw new Error(json.detail || json.message || "API request failed");
+    throw new Error(
+      json?.detail || json?.message || (rawText && rawText.length < 200 ? rawText : `Request failed (${res.status})`)
+    );
+  }
+
+  if (!json) {
+    throw new Error("Invalid server response format");
   }
 
   return json.data as T;

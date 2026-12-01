@@ -1,4 +1,5 @@
 """Database session management with async SQLAlchemy 2.0."""
+import os
 from typing import AsyncGenerator
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
@@ -9,14 +10,28 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from app.core.config import settings
 
+
+def _resolve_async_db_url() -> str:
+    url = settings.DATABASE_URL
+    if os.getenv("VERCEL") and "localhost" in url:
+        return "sqlite+aiosqlite:////tmp/civicpredict.db"
+    if url.startswith("postgres://"):
+        return url.replace("postgres://", "postgresql+asyncpg://", 1)
+    if url.startswith("postgresql://"):
+        return url.replace("postgresql://", "postgresql+asyncpg://", 1)
+    return url
+
+
+_ASYNC_DB_URL = _resolve_async_db_url()
+_IS_SQLITE = _ASYNC_DB_URL.startswith("sqlite")
+
 # Async engine for application runtime
 async_engine = create_async_engine(
-    settings.DATABASE_URL,
+    _ASYNC_DB_URL,
     echo=False,
     future=True,
     pool_pre_ping=True,
-    pool_size=10,
-    max_overflow=20,
+    **({} if _IS_SQLITE else {"pool_size": 10, "max_overflow": 20}),
 )
 
 AsyncSessionLocal = async_sessionmaker(
@@ -27,8 +42,13 @@ AsyncSessionLocal = async_sessionmaker(
 )
 
 # Synchronous engine for Alembic migrations and utility scripts
+_SYNC_DB_URL = (
+    "sqlite:////tmp/civicpredict.db"
+    if (os.getenv("VERCEL") and "localhost" in settings.SYNC_DATABASE_URL)
+    else settings.SYNC_DATABASE_URL
+)
 sync_engine = create_engine(
-    settings.SYNC_DATABASE_URL,
+    _SYNC_DB_URL,
     pool_pre_ping=True,
 )
 
@@ -44,9 +64,5 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
     async with AsyncSessionLocal() as session:
         try:
             yield session
-            await session.commit()
-        except Exception:
-            await session.rollback()
-            raise
         finally:
             await session.close()
