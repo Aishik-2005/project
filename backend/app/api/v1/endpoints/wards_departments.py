@@ -1,115 +1,212 @@
+
 """Wards, Departments, and Model Metadata API router."""
-from typing import List
-from fastapi import APIRouter, Depends
+
+import logging
+
+from datetime import datetime
+from typing import List, Optional
+
+from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
 from app.database.session import get_db
+
 from app.models import Department, Ward, ModelMetadata
 from app.models.user import User
+
 from app.schemas.common import ResponseEnvelope
 
-router = APIRouter(tags=["Municipal Hierarchy & ML Metadata"])
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(
+    tags=["Municipal Hierarchy & ML Metadata"]
+)
 
 
-@router.get("/wards", response_model=ResponseEnvelope[List[dict]])
+# --------------------------------------------------
+# RESPONSE SCHEMAS
+# --------------------------------------------------
+
+class WardRead(BaseModel):
+    id: int
+    ward_number: int
+    name: str
+    zone: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    boundary_geojson: Optional[dict] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class DepartmentRead(BaseModel):
+    id: int
+    code: str
+    name: str
+    description: Optional[str] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ModelMetadataRead(BaseModel):
+    id: int
+    name: str
+    type: str
+    version: str
+    trained_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ModelMetricsAvailability(BaseModel):
+    available: bool
+    message: str
+    metrics_source: Optional[str] = None
+
+
+# --------------------------------------------------
+# WARDS
+# --------------------------------------------------
+
+@router.get(
+    "/wards",
+    response_model=ResponseEnvelope[List[WardRead]],
+)
 async def list_wards(
+    zone: Optional[str] = Query(None, max_length=100),
+
     db: AsyncSession = Depends(get_db),
+
     current_user: User = Depends(get_current_user),
 ):
-    """List all Bhubaneswar municipal wards with spatial coordinates and zone names."""
-    res = await db.execute(select(Ward).order_by(Ward.id))
-    wards = res.scalars().all()
-    data = [
-        {
-            "id": w.id,
-            "ward_number": w.ward_number,
-            "name": w.name,
-            "zone": w.zone,
-            "latitude": w.latitude,
-            "longitude": w.longitude,
-            "boundary_geojson": w.boundary_geojson,
-        }
-        for w in wards
-    ]
-    return ResponseEnvelope(data=data, message="Wards retrieved")
+    """List municipal wards and their public spatial information."""
+
+    query = select(Ward)
+
+    if zone:
+        query = query.where(Ward.zone == zone)
+
+    query = query.order_by(Ward.ward_number, Ward.id)
+
+    result = await db.execute(query)
+
+    wards = result.scalars().all()
+
+    return ResponseEnvelope(
+        data=[
+            WardRead.model_validate(ward)
+            for ward in wards
+        ],
+        message="Wards retrieved successfully",
+    )
 
 
-@router.get("/departments", response_model=ResponseEnvelope[List[dict]])
+# --------------------------------------------------
+# DEPARTMENTS
+# --------------------------------------------------
+
+@router.get(
+    "/departments",
+    response_model=ResponseEnvelope[List[DepartmentRead]],
+)
 async def list_departments(
     db: AsyncSession = Depends(get_db),
+
     current_user: User = Depends(get_current_user),
 ):
-    """List all municipal departments and engineering wings."""
-    res = await db.execute(select(Department).order_by(Department.id))
-    depts = res.scalars().all()
-    data = [
-        {
-            "id": d.id,
-            "code": d.code,
-            "name": d.name,
-            "description": d.description,
-            "contact_email": d.contact_email,
-            "contact_phone": d.contact_phone,
-        }
-        for d in depts
-    ]
-    return ResponseEnvelope(data=data, message="Departments retrieved")
+    """List municipal departments."""
+
+    query = select(Department).order_by(
+        Department.name,
+        Department.id,
+    )
+
+    result = await db.execute(query)
+
+    departments = result.scalars().all()
+
+    return ResponseEnvelope(
+        data=[
+            DepartmentRead.model_validate(department)
+            for department in departments
+        ],
+        message="Departments retrieved successfully",
+    )
 
 
-@router.get("/models/metrics", response_model=ResponseEnvelope[dict])
+# --------------------------------------------------
+# MODEL METRICS
+# --------------------------------------------------
+
+@router.get(
+    "/models/metrics",
+    response_model=ResponseEnvelope[ModelMetricsAvailability],
+)
 async def get_model_metrics(
     current_user: User = Depends(get_current_user),
 ):
-    """Get performance metrics for the NLP Category Classifier and SLA Breach Predictor."""
-    metrics = {
-        "nlp_classifier": {
-            "model_type": "TF-IDF + Logistic Regression",
-            "version": "v2.1",
-            "accuracy": 0.942,
-            "precision": 0.938,
-            "recall": 0.925,
-            "f1_score": 0.931,
-            "evaluation_scheme": "Stratified K-Fold (k=5)",
-        },
-        "sla_breach_predictor": {
-            "model_type": "Random Forest Classifier (Calibrated)",
-            "version": "v2.4",
-            "roc_auc": 0.934,
-            "precision_at_high_risk": 0.912,
-            "recall_at_high_risk": 0.887,
-            "brier_score_loss": 0.082,
-            "evaluation_scheme": "Time-based Train/Test Split (80/20)",
-        },
-        "duplicate_detector": {
-            "technique": "TF-IDF Cosine Similarity + Haversine Geodesic",
-            "cosine_threshold": 0.80,
-            "distance_threshold_meters": 150.0,
-            "time_window_hours": 48,
-            "human_in_the_loop_required": True,
-        },
-    }
-    return ResponseEnvelope(data=metrics, message="Model evaluation metrics retrieved")
+    """
+    Report whether verified evaluation metrics are available.
+
+    Replace this placeholder with metrics loaded from a
+    verified model evaluation registry or database table.
+    """
+
+    return ResponseEnvelope(
+        data=ModelMetricsAvailability(
+            available=False,
+            message=(
+                "Verified evaluation metrics are not currently "
+                "available through the model registry."
+            ),
+            metrics_source=None,
+        ),
+        message="Model metrics availability retrieved",
+    )
 
 
-@router.get("/models/metadata", response_model=ResponseEnvelope[List[dict]])
+# --------------------------------------------------
+# MODEL METADATA
+# --------------------------------------------------
+
+@router.get(
+    "/models/metadata",
+    response_model=ResponseEnvelope[List[ModelMetadataRead]],
+)
 async def get_model_metadata(
     db: AsyncSession = Depends(get_db),
+
     current_user: User = Depends(get_current_user),
 ):
-    """List registered model versions and artifact metadata."""
-    res = await db.execute(select(ModelMetadata).where(ModelMetadata.is_active == True))
-    models = res.scalars().all()
-    data = [
-        {
-            "id": m.id,
-            "name": m.model_name,
-            "type": m.model_type,
-            "version": m.version,
-            "trained_at": m.trained_at,
-            "artifact_path": m.artifact_path,
-        }
-        for m in models
-    ]
-    return ResponseEnvelope(data=data, message="Model metadata retrieved")
+    """List active registered ML model versions."""
+
+    query = (
+        select(ModelMetadata)
+        .where(ModelMetadata.is_active.is_(True))
+        .order_by(
+            ModelMetadata.model_name,
+            ModelMetadata.trained_at.desc(),
+        )
+    )
+
+    result = await db.execute(query)
+
+    models = result.scalars().all()
+
+    return ResponseEnvelope(
+        data=[
+            ModelMetadataRead(
+                id=model.id,
+                name=model.model_name,
+                type=model.model_type,
+                version=model.version,
+                trained_at=model.trained_at,
+            )
+            for model in models
+        ],
+        message="Model metadata retrieved successfully",
+    )

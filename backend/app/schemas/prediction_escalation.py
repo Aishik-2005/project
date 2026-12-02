@@ -22,6 +22,8 @@ class PredictionResponse(BaseModel):
     risk_tier: str
     confidence_pct: float
     dynamic_priority_score: float
+    severity_score: float = 0.0
+    severity_label: str = "Moderate"
     contributing_factors: List[ContributingFactorSchema]
     recommended_action: str
     model_version: str
@@ -44,6 +46,9 @@ class EscalationAlertRead(BaseModel):
     status: EscalationStatus
     triggered_at: datetime
     notes: Optional[str] = None
+    escalation_reason: Optional[str] = None
+    threshold_crossed: Optional[str] = None
+    recommended_action: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
 

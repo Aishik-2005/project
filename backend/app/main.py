@@ -47,6 +47,20 @@ async def lifespan(app: FastAPI):
     # Ensure tables exist in the database
     async with async_engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        # Non-destructive column check for existing SQLite/Postgres DBs
+        try:
+            from sqlalchemy import text
+            if conn.dialect.name == "sqlite":
+                cols = {row[1] for row in (await conn.execute(text("PRAGMA table_info(grievances)"))).fetchall()}
+                if "is_simulated" not in cols:
+                    await conn.execute(text("ALTER TABLE grievances ADD COLUMN is_simulated BOOLEAN NOT NULL DEFAULT 0"))
+                if "simulation_run_id" not in cols:
+                    await conn.execute(text("ALTER TABLE grievances ADD COLUMN simulation_run_id VARCHAR(64)"))
+            else:
+                await conn.execute(text("ALTER TABLE grievances ADD COLUMN IF NOT EXISTS is_simulated BOOLEAN NOT NULL DEFAULT FALSE"))
+                await conn.execute(text("ALTER TABLE grievances ADD COLUMN IF NOT EXISTS simulation_run_id VARCHAR(64)"))
+        except Exception as e:
+            print(f"Notice: Column check skipped: {e}")
 
     # Automatically seed initial baseline municipal data if empty
     try:

@@ -51,6 +51,9 @@ class AsyncSessionAdapter:
     async def commit(self):
         self._sync.commit()
 
+    async def refresh(self, instance):
+        self._sync.refresh(instance)
+
     async def rollback(self):
         self._sync.rollback()
 

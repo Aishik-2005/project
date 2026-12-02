@@ -247,6 +247,48 @@ export default function DashboardPage() {
             </CardContent>
           </Card>
         </div>
+
+        {metrics && (metrics.category_distribution?.length || metrics.escalation_status_distribution?.length) ? (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <Card className="lg:col-span-7">
+              <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle>Complaint Category Distribution</CardTitle>
+                <Badge variant="outline" className="text-[11px]">Actual DB Data</Badge>
+              </CardHeader>
+              <CardContent className="flex flex-wrap gap-2.5">
+                {(metrics.category_distribution || []).map((c) => (
+                  <div
+                    key={c.category}
+                    className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/80 flex items-center gap-2 text-body-sm"
+                  >
+                    <span className="font-medium text-slate-800">{c.category}</span>
+                    <span className="font-mono font-bold text-indigo-700">{c.count}</span>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+
+            <Card className="lg:col-span-5">
+              <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle>Escalation Status Breakdown</CardTitle>
+                <Badge variant="outline" className="text-[11px]">Live Queue</Badge>
+              </CardHeader>
+              <CardContent className="flex flex-wrap gap-3">
+                {(metrics.escalation_status_distribution || []).map((s) => (
+                  <div
+                    key={s.status}
+                    className="flex-1 min-w-[110px] p-3 rounded-xl border border-slate-200 bg-slate-50/80"
+                  >
+                    <span className="text-xs text-slate-500 block">{s.status}</span>
+                    <span className="font-headline text-xl font-bold text-slate-900 tabular-nums">
+                      {s.count}
+                    </span>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          </div>
+        ) : null}
       </div>
     </AppShell>
   );

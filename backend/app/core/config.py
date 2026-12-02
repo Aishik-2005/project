@@ -1,5 +1,5 @@
 """CivicPredict Core Configuration."""
-from typing import List, Union
+from typing import List, Optional, Union
 from pydantic import AnyHttpUrl, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -59,6 +59,9 @@ class Settings(BaseSettings):
     
     # Model Artifacts Path
     MODEL_ARTIFACTS_DIR: str = "ml_artifacts"
+
+    # Demo Auth
+    DEMO_LOGIN_ENABLED: bool = True
     
     model_config = SettingsConfigDict(
         env_file=".env",

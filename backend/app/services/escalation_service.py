@@ -33,12 +33,25 @@ def format_alert_schema(e: EscalationHistory) -> EscalationAlertRead:
     if e.grievance:
         complaint_num = e.grievance.complaint_number
         title = e.grievance.title
-        sla_label, _ = compute_sla_remaining(e.grievance.sla_deadline)
+        sla_label, sla_mins = compute_sla_remaining(e.grievance.sla_deadline)
         remaining_label = f"{sla_label} remaining" if e.level == 1 else f"Overdue ({sla_label})"
         if e.grievance.department:
             dept_name = e.grievance.department.name
         if e.grievance.ward:
             ward_name = f"{e.grievance.ward.ward_number} ({e.grievance.ward.name})"
+        recommended_action = e.grievance.recommended_action or (
+            "Dispatch emergency field squad immediately." if e.level == 2 else "Prioritize assignment before SLA expiry."
+        )
+    else:
+        sla_mins = 0
+        recommended_action = "Review complaint dossier and assign field crew."
+
+    if e.level == 2:
+        escalation_reason = "Statutory SLA deadline expired prior to resolution."
+        threshold_crossed = "SLA Overdue (<= 0m remaining)"
+    else:
+        escalation_reason = f"Predicted breach probability ({e.breach_probability}%) crossed proactive risk threshold."
+        threshold_crossed = f"Proactive Risk >= {settings.ESCALATION_LEVEL1_RISK_CUTOFF}%"
 
     return EscalationAlertRead(
         id=e.id,
@@ -56,6 +69,9 @@ def format_alert_schema(e: EscalationHistory) -> EscalationAlertRead:
         status=e.status,
         triggered_at=e.triggered_at,
         notes=e.notes,
+        escalation_reason=escalation_reason,
+        threshold_crossed=threshold_crossed,
+        recommended_action=recommended_action,
     )
 
 
@@ -288,32 +304,38 @@ class EscalationService:
         creating deduplicated Level 1 and Level 2 escalations.
         """
         now = datetime.now(timezone.utc)
+        policy_res = await db.execute(select(SlaPolicy).where(SlaPolicy.is_active.is_(True)))
+        policy_cutoffs = {p.category: p.level1_risk_cutoff for p in policy_res.scalars().all()}
+
         query = select(Grievance).options(
             selectinload(Grievance.department),
             selectinload(Grievance.ward),
-        ).where(Grievance.official_status != OfficialStatus.RESOLVED)
+        ).where(
+            Grievance.official_status != OfficialStatus.RESOLVED,
+            Grievance.is_simulated.is_(False),
+        )
 
         res = await db.execute(query)
         open_grievances = res.scalars().all()
+
+        # Batch-load all active escalation alerts to eliminate N+1 loop queries
+        active_alerts_res = await db.execute(
+            select(EscalationHistory).where(EscalationHistory.status == EscalationStatus.ACTIVE)
+        )
+        active_by_grievance = {a.grievance_id: a for a in active_alerts_res.scalars().all()}
 
         dispatched_count = 0
         for g in open_grievances:
             _, sla_mins = compute_sla_remaining(g.sla_deadline)
             is_overdue = sla_mins <= 0
-            is_high_risk = g.breach_probability >= settings.ESCALATION_LEVEL1_RISK_CUTOFF
+            cutoff = policy_cutoffs.get(g.category, settings.ESCALATION_LEVEL1_RISK_CUTOFF)
+            is_high_risk = g.breach_probability >= cutoff
 
             if not (is_overdue or is_high_risk):
                 continue
 
             target_level = 2 if is_overdue else 1
-
-            # Check if active alert already exists for this level
-            active_alert_query = select(EscalationHistory).where(
-                EscalationHistory.grievance_id == g.id,
-                EscalationHistory.status == EscalationStatus.ACTIVE,
-            )
-            alert_res = await db.execute(active_alert_query)
-            existing = alert_res.scalars().first()
+            existing = active_by_grievance.get(g.id)
 
             if existing:
                 # If already at target level or higher, skip (deduplicate)

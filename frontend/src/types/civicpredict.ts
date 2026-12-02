@@ -88,6 +88,9 @@ export interface EscalationAlert {
   status: 'active' | 'acknowledged' | 'resolved';
   triggered_at: string;
   notes?: string;
+  escalation_reason?: string;
+  threshold_crossed?: string;
+  recommended_action?: string;
 }
 
 export interface EscalationHistoryItem {
@@ -122,6 +125,8 @@ export interface ExecutiveMetrics {
   high_risk_count: number;
   avg_resolution_hours: number;
   sla_compliance_pct: number;
+  category_distribution?: { category: string; count: number }[];
+  escalation_status_distribution?: { status: string; count: number }[];
 }
 
 export interface DepartmentAnalyticsItem {
@@ -189,6 +194,8 @@ export interface PredictionResponse {
   risk_tier: string;
   confidence_pct: number;
   dynamic_priority_score: number;
+  severity_score?: number;
+  severity_label?: string;
   contributing_factors: ContributingFactor[];
   recommended_action: string;
   model_version: string;

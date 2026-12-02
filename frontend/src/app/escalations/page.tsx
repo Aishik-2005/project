@@ -119,6 +119,17 @@ export default function EscalationsPage() {
                       Officer: <strong>{a.officer_name}</strong> · {a.ward_name} · {a.remaining_label} · Breach Risk:{" "}
                       <strong>{a.breach_probability}%</strong>
                     </p>
+                    {(a.escalation_reason || a.threshold_crossed) && (
+                      <p className="text-xs text-slate-600 mt-0.5">
+                        <span className="font-semibold text-rose-700">{a.threshold_crossed}</span>
+                        {a.escalation_reason ? ` — ${a.escalation_reason}` : ""}
+                      </p>
+                    )}
+                    {a.recommended_action && (
+                      <p className="text-xs text-indigo-700 font-medium">
+                        Next Action: {a.recommended_action}
+                      </p>
+                    )}
                   </div>
                   <div className="flex gap-2 shrink-0">
                     <Button

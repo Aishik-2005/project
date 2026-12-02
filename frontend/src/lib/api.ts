@@ -1,8 +1,8 @@
 export function getApiBase(): string {
   if (process.env.NEXT_PUBLIC_API_URL) return process.env.NEXT_PUBLIC_API_URL;
   if (typeof window !== "undefined") {
-    if (window.location.hostname === "localhost" && window.location.port === "3000") {
-      return "http://localhost:8000/api/v1";
+    if ((window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") && window.location.port === "3000") {
+      return `http://${window.location.hostname}:8000/api/v1`;
     }
     return "/api/v1";
   }
@@ -78,8 +78,8 @@ export async function apiFetch<T>(
 export function getWebSocketUrl(): string {
   if (process.env.NEXT_PUBLIC_WS_URL) return `${process.env.NEXT_PUBLIC_WS_URL}/ws/dashboard`;
   if (typeof window !== "undefined") {
-    if (window.location.hostname === "localhost" && window.location.port === "3000") {
-      return "ws://localhost:8000/ws/dashboard";
+    if ((window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") && window.location.port === "3000") {
+      return `ws://${window.location.hostname}:8000/ws/dashboard`;
     }
     const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
     return `${proto}//${window.location.host}/ws/dashboard`;

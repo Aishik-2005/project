@@ -27,6 +27,16 @@ class DuplicateDecisionRequest(BaseModel):
     note: Optional[str] = None
 
 
+class CategoryCountItem(BaseModel):
+    category: str
+    count: int
+
+
+class StatusCountItem(BaseModel):
+    status: str
+    count: int
+
+
 class ExecutiveMetrics(BaseModel):
     total_grievances: int
     pending_grievances: int
@@ -35,6 +45,8 @@ class ExecutiveMetrics(BaseModel):
     high_risk_count: int
     avg_resolution_hours: float
     sla_compliance_pct: float
+    category_distribution: List[CategoryCountItem] = []
+    escalation_status_distribution: List[StatusCountItem] = []
 
 
 class DepartmentAnalyticsItem(BaseModel):

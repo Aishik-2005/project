@@ -179,10 +179,17 @@ export default function PredictionsPage() {
                       </span>
                     </div>
                     <div className="p-3 rounded bg-light-surface-container-low border border-light-outline-variant">
-                      <span className="text-xs text-light-on-surface-variant block">Risk Tier</span>
-                      <Badge variant={getRiskVariant(result.risk_tier)} className="mt-1">
-                        {result.risk_tier}
-                      </Badge>
+                      <span className="text-xs text-light-on-surface-variant block">Risk Tier &amp; Severity</span>
+                      <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                        <Badge variant={getRiskVariant(result.risk_tier)}>
+                          {result.risk_tier}
+                        </Badge>
+                        {result.severity_label && (
+                          <Badge variant="outline">
+                            {result.severity_label} ({Math.round((result.severity_score ?? 0) * 100)}%)
+                          </Badge>
+                        )}
+                      </div>
                     </div>
                   </div>
 

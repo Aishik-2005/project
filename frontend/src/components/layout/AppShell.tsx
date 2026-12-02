@@ -9,6 +9,7 @@ import {
   BrainCircuit,
   CopyCheck,
   FileText,
+  FlaskConical,
   Inbox,
   LayoutDashboard,
   LogOut,
@@ -33,6 +34,7 @@ const NAV_ITEMS = [
   { href: "/duplicates", label: "Duplicate Detection", icon: CopyCheck },
   { href: "/wards", label: "Ward GIS Intelligence", icon: MapPin },
   { href: "/departments", label: "Department Analytics", icon: BarChart3 },
+  { href: "/simulation", label: "Stress Test Lab", icon: FlaskConical },
   { href: "/audit-logs", label: "Audit Logs", icon: FileText },
   { href: "/settings", label: "SLA Policies & Settings", icon: Settings },
 ];

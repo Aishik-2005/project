@@ -105,6 +105,10 @@ class Grievance(Base, TimestampMixin):
     citizen_confirmed_resolved: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
     citizen_feedback_note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
+    # Simulation Integrity (MiroFish / Synthetic Isolation)
+    is_simulated: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0", nullable=False, index=True)
+    simulation_run_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True, index=True)
+
     # Relationships
     department: Mapped["Department"] = relationship("Department", back_populates="grievances")
     ward: Mapped["Ward"] = relationship("Ward", back_populates="grievances")

@@ -4,8 +4,8 @@ from datetime import datetime, timezone
 from typing import Dict, List, Tuple
 import joblib
 import numpy as np
+from sklearn.calibration import CalibratedClassifierCV
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.linear_model import LogisticRegression
 from app.core.config import settings
 from app.ml.preprocessor import extract_severity_score
 
@@ -61,11 +61,19 @@ class SLAPredictor:
         probs = 1.0 / (1.0 + np.exp(-logits))
         y = (np.random.uniform(0, 1, size=n_samples) < probs).astype(int)
 
-        self.model = RandomForestClassifier(
+        base_rf = RandomForestClassifier(
             n_estimators=100, max_depth=6, random_state=42, class_weight="balanced"
         )
+        self.model = CalibratedClassifierCV(base_rf, cv=3, method="sigmoid")
         self.model.fit(X, y)
-        joblib.dump(self.model, self.model_path)
+        try:
+            joblib.dump(self.model, self.model_path)
+        except OSError:
+            pass
+
+    def load_or_train(self):
+        """Public warmup hook for application startup."""
+        self._load_or_train()
 
     def predict(
         self,

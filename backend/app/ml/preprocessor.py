@@ -1,6 +1,5 @@
-"""NLP Preprocessor for Municipal Grievance Text."""
+"""NLP Preprocessor for Municipal Grievance Text (English + Hindi/Devanagari support)."""
 import re
-from typing import List
 
 # Standard English stopwords commonly occurring in municipal citizen complaints
 STOPWORDS = {
@@ -23,6 +22,37 @@ STOPWORDS = {
     "yours", "yourself", "yourselves", "please", "sir", "madam", "dear", "complaint", "issue"
 }
 
+# Lightweight Hindi/Devanagari -> English civic keyword mapping for bilingual citizen complaints
+HINDI_CIVIC_MAP = {
+    "पानी": "water",
+    "पाइप": "pipe pipeline",
+    "लीक": "leak leaking",
+    "लीकेज": "leak leaking",
+    "रिसाव": "leak leaking",
+    "गंदा": "dirty contaminated",
+    "दूषित": "contaminated dirty",
+    "बदबू": "foul smell",
+    "नाली": "drain drainage",
+    "जलभराव": "waterlogging flooding",
+    "बाढ़": "flooding",
+    "सड़क": "road",
+    "गड्ढा": "pothole",
+    "गड्ढे": "pothole",
+    "कचरा": "garbage waste",
+    "कूड़ा": "garbage waste",
+    "गंदगी": "garbage filth",
+    "स्ट्रीट": "street",
+    "लाइट": "light streetlight",
+    "बत्ती": "light streetlight",
+    "अंधेरा": "dark",
+    "खंभे": "pole",
+    "अतिक्रमण": "encroachment",
+    "कब्जा": "encroachment",
+    "फुटपाथ": "footpath",
+    "अस्पताल": "hospital",
+    "स्कूल": "school",
+}
+
 SEVERITY_KEYWORDS = {
     "burst": 2.5,
     "pipe burst": 3.0,
@@ -41,20 +71,28 @@ SEVERITY_KEYWORDS = {
     "manhole": 2.0,
     "sparking": 2.5,
     "knee-deep": 2.0,
+    "अस्पताल": 2.4,
+    "स्कूल": 2.2,
+    "दूषित": 2.8,
+    "जलभराव": 2.2,
 }
 
 
 def clean_text(text: str) -> str:
-    """Normalize and clean input complaint text."""
+    """Normalize and clean input complaint text (supporting English and Hindi civic terms)."""
     if not text:
         return ""
     text = text.lower()
-    # Remove URLs, phone numbers, special noise
     text = re.sub(r"https?://\S+|www\.\S+", " ", text)
     text = re.sub(r"\b\d{10}\b", " ", text)
-    # Retain alphanumeric and spaces
-    text = re.sub(r"[^a-zA-Z0-9\s]", " ", text)
-    # Collapse multiple whitespaces
+
+    # Map known Hindi civic terms to English equivalents before tokenization
+    for hi_term, en_equiv in HINDI_CIVIC_MAP.items():
+        if hi_term in text:
+            text = text + " " + en_equiv
+
+    # Keep ASCII alphanumeric plus Unicode letters/marks
+    text = re.sub(r"[^\w\s]", " ", text, flags=re.UNICODE)
     tokens = [w for w in text.split() if len(w) > 2 and w not in STOPWORDS]
     return " ".join(tokens)
 

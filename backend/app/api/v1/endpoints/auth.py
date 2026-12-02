@@ -1,10 +1,13 @@
-"""Authentication API router."""
+
+"""Improved Authentication API router."""
+
+import logging
 from datetime import timedelta
+
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import or_, select
+from sqlalchemy import or_, select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user
 from app.core.config import settings
 from app.core.security import (
     create_access_token,
@@ -13,40 +16,116 @@ from app.core.security import (
     verify_password,
 )
 from app.database.session import get_db
+from app.api.deps import get_current_user
 from app.models.user import User
-from app.schemas.auth import LoginRequest, RefreshTokenRequest, Token, UserRead
+
+from app.schemas.auth import (
+    LoginRequest,
+    RefreshTokenRequest,
+    Token,
+    UserRead,
+)
+
 from app.schemas.common import ResponseEnvelope
 
-router = APIRouter(prefix="/auth", tags=["Authentication"])
 
+logger = logging.getLogger(__name__)
+
+router = APIRouter(
+    prefix="/auth",
+    tags=["Authentication"]
+)
+
+
+# --------------------------------------------------
+# PHONE NUMBER NORMALIZATION
+# --------------------------------------------------
 
 def _normalize_phone(raw: str) -> str:
+
     digits = "".join(ch for ch in raw if ch.isdigit())
+
     if len(digits) == 10:
         return f"+91{digits}"
-    if raw.startswith("+"):
+
+    if len(digits) == 12 and digits.startswith("91"):
         return f"+{digits}"
+
+    if raw.strip().startswith("+"):
+        return f"+{digits}"
+
     return raw.strip()
 
 
-@router.post("/login", response_model=ResponseEnvelope[Token])
-async def login(credentials: LoginRequest, db: AsyncSession = Depends(get_db)):
-    """Authenticate officer with Email/Gmail OR Mobile Number and password."""
+# --------------------------------------------------
+# TOKEN GENERATION
+# --------------------------------------------------
+
+def _generate_tokens(user: User) -> Token:
+
+    access_token = create_access_token(
+        subject=user.id,
+        role=user.role.value,
+        department_id=user.department_id,
+        ward_id=user.ward_id,
+    )
+
+    refresh_token = create_refresh_token(
+        subject=user.id
+    )
+
+    return Token(
+        access_token=access_token,
+        refresh_token=refresh_token,
+        expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+    )
+
+
+# --------------------------------------------------
+# LOGIN
+# --------------------------------------------------
+
+@router.post(
+    "/login",
+    response_model=ResponseEnvelope[Token]
+)
+async def login(
+    credentials: LoginRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    """Authenticate using email or mobile number."""
+
     raw_id = (credentials.identifier or "").strip()
+
+    if not raw_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Email or mobile number is required",
+        )
+
     normalized_phone = _normalize_phone(raw_id)
 
-    res = await db.execute(
-        select(User).where(
-            or_(
-                User.email == raw_id.lower(),
-                User.phone_number == raw_id,
-                User.phone_number == normalized_phone,
-            )
-        )
-    )
-    user = res.scalars().first()
+    conditions = [
+        func.lower(User.email) == raw_id.lower()
+    ]
 
-    if not user or not verify_password(credentials.password, user.hashed_password):
+    if "@" not in raw_id:
+        conditions.extend([
+            User.phone_number == raw_id,
+            User.phone_number == normalized_phone,
+        ])
+
+    result = await db.execute(
+        select(User).where(or_(*conditions))
+    )
+
+    user = result.scalars().first()
+
+    if not user or not verify_password(
+        credentials.password,
+        user.hashed_password
+    ):
+        logger.warning("Authentication failed")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email/phone number or password",
@@ -56,60 +135,74 @@ async def login(credentials: LoginRequest, db: AsyncSession = Depends(get_db)):
     if not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Officer account has been deactivated",
+            detail="Account has been deactivated",
         )
 
-    access_token = create_access_token(
-        subject=user.id,
-        role=user.role.value,
-        department_id=user.department_id,
-        ward_id=user.ward_id,
-    )
-    refresh_token = create_refresh_token(subject=user.id)
+    tokens = _generate_tokens(user)
+
+    logger.info("User login successful: user_id=%s", user.id)
 
     return ResponseEnvelope(
-        data=Token(
-            access_token=access_token,
-            refresh_token=refresh_token,
-            expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
-        ),
+        data=tokens,
         message="Login successful",
     )
 
 
-@router.post("/demo", response_model=ResponseEnvelope[Token])
-async def demo_login(db: AsyncSession = Depends(get_db)):
-    """Sign in directly to the seeded Demo Municipal Officer account."""
-    res = await db.execute(select(User).where(User.email == "demo@gmail.com"))
-    user = res.scalars().first()
-    if not user:
+# --------------------------------------------------
+# DEMO LOGIN
+# --------------------------------------------------
+
+@router.post(
+    "/demo",
+    response_model=ResponseEnvelope[Token]
+)
+async def demo_login(
+    db: AsyncSession = Depends(get_db),
+):
+    """Allow demo access only when explicitly enabled."""
+
+    if not settings.DEMO_LOGIN_ENABLED:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Demo account is not initialized",
+            detail="Demo login is unavailable",
         )
 
-    access_token = create_access_token(
-        subject=user.id,
-        role=user.role.value,
-        department_id=user.department_id,
-        ward_id=user.ward_id,
+    result = await db.execute(
+        select(User).where(
+            User.email == "demo@gmail.com"
+        )
     )
-    refresh_token = create_refresh_token(subject=user.id)
+
+    user = result.scalars().first()
+
+    if not user or not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Demo account is unavailable",
+        )
 
     return ResponseEnvelope(
-        data=Token(
-            access_token=access_token,
-            refresh_token=refresh_token,
-            expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
-        ),
+        data=_generate_tokens(user),
         message="Demo login successful",
     )
 
 
-@router.post("/refresh", response_model=ResponseEnvelope[Token])
-async def refresh_token(body: RefreshTokenRequest, db: AsyncSession = Depends(get_db)):
-    """Issue a new access token using a valid refresh token."""
+# --------------------------------------------------
+# REFRESH TOKEN
+# --------------------------------------------------
+
+@router.post(
+    "/refresh",
+    response_model=ResponseEnvelope[Token]
+)
+async def refresh_token(
+    body: RefreshTokenRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    """Generate new tokens using a valid refresh token."""
+
     payload = decode_token(body.refresh_token)
+
     if not payload or payload.get("type") != "refresh":
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -117,37 +210,47 @@ async def refresh_token(body: RefreshTokenRequest, db: AsyncSession = Depends(ge
         )
 
     user_id = payload.get("sub")
-    res = await db.execute(select(User).where(User.id == int(user_id)))
-    user = res.scalars().first()
+
+    try:
+        user_id = int(user_id)
+    except (TypeError, ValueError):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token subject",
+        )
+
+    result = await db.execute(
+        select(User).where(User.id == user_id)
+    )
+
+    user = result.scalars().first()
 
     if not user or not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="User no longer active",
+            detail="User is no longer active",
         )
 
-    access_token = create_access_token(
-        subject=user.id,
-        role=user.role.value,
-        department_id=user.department_id,
-        ward_id=user.ward_id,
-    )
-    new_refresh = create_refresh_token(subject=user.id)
-
     return ResponseEnvelope(
-        data=Token(
-            access_token=access_token,
-            refresh_token=new_refresh,
-            expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
-        ),
+        data=_generate_tokens(user),
         message="Token refreshed successfully",
     )
 
 
-@router.get("/me", response_model=ResponseEnvelope[UserRead])
-async def get_me(current_user: User = Depends(get_current_user)):
-    """Retrieve profile and permissions for the currently authenticated officer."""
+# --------------------------------------------------
+# CURRENT USER PROFILE
+# --------------------------------------------------
+
+@router.get(
+    "/me",
+    response_model=ResponseEnvelope[UserRead]
+)
+async def get_me(
+    current_user: User = Depends(get_current_user),
+):
+    """Retrieve authenticated user profile."""
+
     return ResponseEnvelope(
         data=UserRead.model_validate(current_user),
-        message="Officer profile fetched",
+        message="User profile fetched successfully",
     )

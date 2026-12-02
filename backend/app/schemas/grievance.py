@@ -44,6 +44,8 @@ class GrievanceCreate(BaseModel):
     longitude: float
     priority: PriorityTier = PriorityTier.MEDIUM
     sla_window_hours: int = 24
+    is_simulated: bool = False
+    simulation_run_id: Optional[str] = Field(default=None, max_length=64)
 
 
 class GrievanceUpdate(BaseModel):
@@ -86,9 +88,30 @@ class GrievanceRead(BaseModel):
     supervisor_unlocked: bool = False
     citizen_confirmed_resolved: Optional[bool] = None
     citizen_feedback_note: Optional[str] = None
+    is_simulated: bool = False
+    simulation_run_id: Optional[str] = None
     contributing_factors: List[ContributingFactorSchema] = []
     timeline: List[TimelineEventRead] = []
     duplicate_refs: List[DuplicateRefSchema] = []
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class PublicGrievanceRead(BaseModel):
+    """Sanitized public schema for Citizen Portal (no internal officer names or breach-lock internals)."""
+    id: int
+    complaint_number: str
+    title: str
+    description: str
+    category: str
+    department_name: str
+    ward_number: str
+    ward_name: str
+    official_status: OfficialStatus
+    sla_left_label: str
+    submitted_at: datetime
+    citizen_confirmed_resolved: Optional[bool] = None
+    citizen_feedback_note: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -109,6 +132,7 @@ class GrievanceFilterParams(BaseModel):
     official_status: Optional[OfficialStatus] = None
     priority: Optional[PriorityTier] = None
     risk_tier: Optional[RiskTier] = None
+    include_simulated: bool = False
     page: int = 1
     size: int = 20
     sort_by: str = "dynamic_priority_score"  # dynamic_priority_score, submitted_at, breach_probability, sla_deadline

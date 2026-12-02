@@ -4,10 +4,12 @@ from typing import Dict, List, Tuple
 from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Department, Grievance, OfficialStatus, RiskTier, Ward
+from app.models import Department, EscalationHistory, Grievance, OfficialStatus, RiskTier, Ward
 from app.schemas.duplicate_analytics import (
+    CategoryCountItem,
     DepartmentAnalyticsItem,
     ExecutiveMetrics,
+    StatusCountItem,
     WardAnalyticsItem,
 )
 
@@ -52,16 +54,56 @@ class AnalyticsService:
                 ),
                 0,
             ),
-        )
+        ).where(Grievance.is_simulated.is_(False))
         row = (await db.execute(stmt)).one()
         total, pending, resolved, high_risk, breaches = (int(v or 0) for v in row)
 
         if total > 0:
             compliance_pct = round(max(0.0, ((total - breaches) / total) * 100.0), 1)
         else:
-            compliance_pct = 94.2
+            compliance_pct = 100.0
 
-        avg_hours = 18.4
+        # Compute actual average resolution hours from resolved non-simulated grievances
+        resolved_rows = (
+            await db.execute(
+                select(Grievance.submitted_at, Grievance.resolved_at).where(
+                    Grievance.is_simulated.is_(False),
+                    Grievance.official_status == OfficialStatus.RESOLVED,
+                    Grievance.resolved_at.isnot(None),
+                )
+            )
+        ).all()
+        if resolved_rows:
+            durations = [
+                max(0.1, (r_at.replace(tzinfo=timezone.utc) - s_at.replace(tzinfo=timezone.utc)).total_seconds() / 3600.0)
+                for s_at, r_at in resolved_rows
+            ]
+            avg_hours = round(sum(durations) / len(durations), 1)
+        else:
+            avg_hours = 0.0
+
+        # Real category distribution
+        cat_rows = (
+            await db.execute(
+                select(Grievance.category, func.count(Grievance.id))
+                .where(Grievance.is_simulated.is_(False))
+                .group_by(Grievance.category)
+                .order_by(func.count(Grievance.id).desc())
+            )
+        ).all()
+        category_dist = [CategoryCountItem(category=cat, count=int(cnt)) for cat, cnt in cat_rows]
+
+        # Real escalation status distribution
+        esc_rows = (
+            await db.execute(
+                select(EscalationHistory.status, func.count(EscalationHistory.id))
+                .group_by(EscalationHistory.status)
+            )
+        ).all()
+        esc_dist = [
+            StatusCountItem(status=st.value if hasattr(st, "value") else str(st), count=int(cnt))
+            for st, cnt in esc_rows
+        ]
 
         return ExecutiveMetrics(
             total_grievances=total,
@@ -71,6 +113,8 @@ class AnalyticsService:
             high_risk_count=high_risk,
             avg_resolution_hours=avg_hours,
             sla_compliance_pct=compliance_pct,
+            category_distribution=category_dist,
+            escalation_status_distribution=esc_dist,
         )
 
     @staticmethod
@@ -100,7 +144,7 @@ class AnalyticsService:
                 ),
                 0,
             ),
-        ).group_by(Grievance.department_id)
+        ).where(Grievance.is_simulated.is_(False)).group_by(Grievance.department_id)
         counts: Dict[int, Tuple[int, int, int]] = {
             dept_id: (int(a or 0), int(r or 0), int(h or 0))
             for dept_id, a, r, h in (await db.execute(agg_stmt)).all()
@@ -154,7 +198,7 @@ class AnalyticsService:
                 ),
                 0,
             ),
-        ).group_by(Grievance.ward_id)
+        ).where(Grievance.is_simulated.is_(False)).group_by(Grievance.ward_id)
         counts: Dict[int, Tuple[int, int, int]] = {
             ward_id: (int(a or 0), int(r or 0), int(h or 0))
             for ward_id, a, r, h in (await db.execute(agg_stmt)).all()

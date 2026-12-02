@@ -144,6 +144,8 @@ def map_grievance_to_schema(g: Grievance) -> GrievanceRead:
         supervisor_unlocked=bool(getattr(g, "supervisor_unlocked", False)),
         citizen_confirmed_resolved=getattr(g, "citizen_confirmed_resolved", None),
         citizen_feedback_note=getattr(g, "citizen_feedback_note", None),
+        is_simulated=bool(getattr(g, "is_simulated", False)),
+        simulation_run_id=getattr(g, "simulation_run_id", None),
         contributing_factors=factors,
         timeline=timeline_items,
         duplicate_refs=duplicate_refs,
@@ -202,6 +204,8 @@ class GrievanceService:
         )
 
         conditions = []
+        if not getattr(filters, "include_simulated", False):
+            conditions.append(Grievance.is_simulated.is_(False))
         if filters.search:
             search_pattern = f"%{filters.search}%"
             conditions.append(
@@ -316,6 +320,8 @@ class GrievanceService:
             confidence_pct=conf,
             dynamic_priority_score=dps,
             sla_window_hours=data.sla_window_hours,
+            is_simulated=bool(getattr(data, "is_simulated", False)),
+            simulation_run_id=getattr(data, "simulation_run_id", None),
             submitted_at=now,
             assigned_at=now,
             sla_deadline=deadline,
