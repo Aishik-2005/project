@@ -1,0 +1,14 @@
+BHUBANESWAR MUNICIPAL CORPORATION (BMC) - CITIZEN GRIEVANCE SLA & ESCALATION CHARTER (REFERENCE SAMPLE)
+
+SECTION 1: STATUTORY SLA DEADLINES BY CATEGORY
+1.1 Water Quality Contamination: Statutory SLA is 24 hours. Operational target is 12 hours. Handled by Water Supply & Sewerage Department.
+1.2 Water Pipeline Leakage or Burst: Statutory SLA is 24 hours. Operational target is 16 hours. Handled by Water Supply & Sewerage Department.
+1.3 Drainage and Stormwater Overflow: Statutory SLA is 36 hours (18 hours during monsoon alert). Handled by Drainage & Stormwater Department.
+1.4 Street Lighting Outage: Statutory SLA is 48 hours (24 hours on arterial roads and hospital corridors). Handled by Street Lighting & Electrical Department.
+1.5 Solid Waste Collection: Statutory SLA is 24 hours. Handled by Sanitation & Solid Waste Department.
+1.6 Road Repair & Potholes: Statutory SLA is 72 hours. Handled by Public Works & Roads Department.
+
+SECTION 2: DETERMINISTIC ESCALATION PROTOCOL
+2.1 Level 1 Proactive Escalation: Triggered when predicted SLA breach probability reaches or exceeds 75% prior to SLA expiry. Assigned to Department Officer for priority crew dispatch.
+2.2 Level 2 Statutory Escalation: Triggered automatically when remaining SLA time reaches 0 minutes (overdue). Escalated to Municipal Administrator and Zonal Supervisor.
+2.3 Citizen Dispute Reopening: If a citizen disputes a resolved grievance via the Citizen Portal, the grievance is automatically reopened to Escalated status for field re-inspection.

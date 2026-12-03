@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   AlertTriangle,
   BarChart3,
+  BookOpenCheck,
   BrainCircuit,
   CopyCheck,
   FileText,
@@ -35,6 +36,7 @@ const NAV_ITEMS = [
   { href: "/wards", label: "Ward GIS Intelligence", icon: MapPin },
   { href: "/departments", label: "Department Analytics", icon: BarChart3 },
   { href: "/simulation", label: "Stress Test Lab", icon: FlaskConical },
+  { href: "/knowledge", label: "Knowledge Assistant", icon: BookOpenCheck },
   { href: "/audit-logs", label: "Audit Logs", icon: FileText },
   { href: "/settings", label: "SLA Policies & Settings", icon: Settings },
 ];

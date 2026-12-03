@@ -10,6 +10,7 @@ from app.api.v1.endpoints import (
     escalations,
     governance,
     grievances,
+    knowledge,
     predictions,
     simulation,
     wards_departments,
@@ -47,3 +48,7 @@ api_router.include_router(wards_departments.router)
 
 # Simulation and system evaluation
 api_router.include_router(simulation.router)
+
+
+# Municipal Knowledge Intelligence (RAG)
+api_router.include_router(knowledge.router)

@@ -16,6 +16,13 @@ from app.models.prediction_duplicate import (
     DuplicateStatus,
 )
 from app.models.governance import SlaPolicy, AuditLog, ModelMetadata
+from app.models.knowledge import (
+    DocumentType,
+    IngestionStatus,
+    KnowledgeChunk,
+    KnowledgeDocument,
+    VerificationStatus,
+)
 
 __all__ = [
     "Department",
@@ -36,4 +43,9 @@ __all__ = [
     "SlaPolicy",
     "AuditLog",
     "ModelMetadata",
+    "KnowledgeDocument",
+    "KnowledgeChunk",
+    "IngestionStatus",
+    "VerificationStatus",
+    "DocumentType",
 ]

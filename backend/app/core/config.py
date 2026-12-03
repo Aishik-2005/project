@@ -62,6 +62,17 @@ class Settings(BaseSettings):
 
     # Demo Auth
     DEMO_LOGIN_ENABLED: bool = True
+
+    # RAG & Gemini Knowledge Intelligence
+    GEMINI_API_KEY: Optional[str] = None
+    GEMINI_MODEL: str = "gemini-2.5-flash"
+    RAG_EMBEDDING_MODEL: str = "all-MiniLM-L6-v2"
+    RAG_CHUNK_SIZE_TOKENS: int = 600
+    RAG_CHUNK_OVERLAP_TOKENS: int = 90
+    RAG_TOP_K: int = 5
+    RAG_RELEVANCE_THRESHOLD: float = 0.35
+    RAG_STORAGE_DIR: str = "rag_store"
+    RAG_MAX_FILE_SIZE_MB: int = 15
     
     model_config = SettingsConfigDict(
         env_file=".env",

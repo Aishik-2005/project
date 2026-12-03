@@ -22,3 +22,4 @@ frontend/.next/
 # Local SQLite databases & tooling
 *.db
 .gravitas/
+rag_store/

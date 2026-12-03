@@ -1,0 +1,9 @@
+STREET LIGHTING & PUBLIC WORKS FIELD SOP (BMC SOP-EL-02)
+
+SECTION 1: STREETLIGHT OUTAGE TRIAGE
+- All streetlight outages near schools, hospitals, railway stations, and major intersections must be prioritized within 24 hours.
+- Electrical Maintenance Team must verify feeder pillar MCB/timer health before replacing LED luminaires.
+- Repeated outages on the same pole within 14 days require underground cable insulation testing.
+
+SECTION 2: ROAD REPAIR & POTHOLE SAFETY
+- Deep potholes (>10 cm) on main carriageways must receive temporary cold-mix patching and reflective barricades within 24 hours, followed by permanent bituminous restoration within the 72-hour SLA.

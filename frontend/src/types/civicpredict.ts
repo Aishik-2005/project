@@ -201,3 +201,91 @@ export interface PredictionResponse {
   model_version: string;
   predicted_at: string;
 }
+
+export interface KnowledgeDocument {
+  document_id: string;
+  document_name: string;
+  document_type: string;
+  department: string;
+  source: string;
+  version: string;
+  file_hash: string;
+  file_size_bytes: number;
+  page_count: number;
+  chunk_count: number;
+  ingestion_status: string;
+  verification_status: string;
+  error_message?: string | null;
+  uploaded_by?: string | null;
+  ingestion_timestamp: string;
+}
+
+export interface KnowledgeIngestResult {
+  document: KnowledgeDocument;
+  duplicate_detected: boolean;
+  message: string;
+}
+
+export interface KnowledgeCitation {
+  document_id: string;
+  document_name: string;
+  document_type: string;
+  department: string;
+  page_number?: number | null;
+  section_title?: string | null;
+  verification_status: string;
+  similarity_score: number;
+  excerpt: string;
+}
+
+export interface SimilarGrievanceMatch {
+  grievance_id: number;
+  complaint_number: string;
+  title: string;
+  category: string;
+  department_name: string;
+  official_status: string;
+  similarity_score: number;
+  resolution_summary?: string | null;
+}
+
+export interface KnowledgeQueryResponse {
+  question: string;
+  answer: string;
+  citations: KnowledgeCitation[];
+  similar_grievances: SimilarGrievanceMatch[];
+  generation_mode: string;
+  insufficient_evidence: boolean;
+  conflicting_documents_noted: boolean;
+  highest_similarity: number;
+  retrieval_latency_ms: number;
+  generation_latency_ms: number;
+  warning?: string | null;
+}
+
+export interface GrievanceExplainResponse {
+  grievance_id: number;
+  ml_summary: {
+    complaint_number: string;
+    category: string;
+    department_name: string;
+    risk_tier: string;
+    breach_probability: number;
+    dps_score: number;
+    recommended_action?: string | null;
+    explanation_text?: string | null;
+  };
+  rag_response: KnowledgeQueryResponse;
+}
+
+export interface KnowledgeHealth {
+  status: string;
+  embedding_model: string;
+  embedding_loaded: boolean;
+  gemini_configured: boolean;
+  gemini_model: string;
+  indexed_documents: number;
+  indexed_chunks: number;
+  faiss_vectors: number;
+  relevance_threshold: number;
+}

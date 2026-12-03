@@ -1,0 +1,13 @@
+WATER SUPPLY & DRAINAGE EMERGENCY STANDARD OPERATING PROCEDURE (BMC SOP-WD-04)
+
+SECTION 1: DRAINAGE & WATERLOGGING RESPONSE
+When a drainage blockage or stormwater overflow is reported in low-lying wards (such as Jayadev Vihar, Saheed Nagar, or Old Town):
+- Dispatch desilting and jetting unit within 4 hours of assignment.
+- Clear catch-pits and inspect downstream culverts for plastic or construction debris obstruction.
+- Coordinate with Public Works if road-cut restoration is required after drainage clearance.
+
+SECTION 2: WATER QUALITY & PIPELINE CONTAMINATION
+For turbidity, foul odor, or suspected sewage cross-contamination in drinking water:
+- Treat as High/Critical public health priority.
+- Collect water sample at the nearest distribution valve within 2 hours for residual chlorine and coliform testing.
+- Isolate affected sub-line valve and arrange emergency water tanker supply if contamination is confirmed.

@@ -75,6 +75,48 @@ export async function apiFetch<T>(
   return json.data as T;
 }
 
+export async function apiUpload<T>(endpoint: string, formData: FormData): Promise<T> {
+  const token = getAccessToken();
+  const headers: Record<string, string> = {};
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+
+  const res = await fetch(`${getApiBase()}${endpoint}`, {
+    method: "POST",
+    headers,
+    body: formData,
+  });
+
+  if (res.status === 401 && typeof window !== "undefined") {
+    clearTokens();
+    if (!window.location.pathname.startsWith("/login")) {
+      window.location.href = "/login";
+    }
+    throw new Error("Unauthorized");
+  }
+
+  const rawText = await res.text();
+  let json: { data?: T; detail?: string; message?: string } | null = null;
+  try {
+    json = rawText ? (JSON.parse(rawText) as { data?: T; detail?: string; message?: string }) : null;
+  } catch {
+    json = null;
+  }
+
+  if (!res.ok) {
+    throw new Error(
+      json?.detail || json?.message || (rawText && rawText.length < 200 ? rawText : `Upload failed (${res.status})`)
+    );
+  }
+
+  if (!json) {
+    throw new Error("Invalid server response format");
+  }
+
+  return json.data as T;
+}
+
 export function getWebSocketUrl(): string {
   if (process.env.NEXT_PUBLIC_WS_URL) return `${process.env.NEXT_PUBLIC_WS_URL}/ws/dashboard`;
   if (typeof window !== "undefined") {

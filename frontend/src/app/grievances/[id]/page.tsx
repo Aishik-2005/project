@@ -3,13 +3,13 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, ShieldAlert, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, BookOpenCheck, ShieldAlert, CheckCircle2 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { Badge, getRiskVariant } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { apiFetch } from "@/lib/api";
-import { Grievance } from "@/types/civicpredict";
+import { Grievance, GrievanceExplainResponse } from "@/types/civicpredict";
 
 export default function GrievanceDetailPage() {
   const params = useParams<{ id: string }>();
@@ -18,6 +18,29 @@ export default function GrievanceDetailPage() {
   const [actionBusy, setActionBusy] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [policyExplain, setPolicyExplain] = useState<GrievanceExplainResponse | null>(null);
+  const [explainBusy, setExplainBusy] = useState(false);
+  const [explainError, setExplainError] = useState<string | null>(null);
+
+  const handleLoadPolicyIntelligence = async () => {
+    if (!grievance) return;
+    setExplainBusy(true);
+    setExplainError(null);
+    try {
+      const res = await apiFetch<GrievanceExplainResponse>(`/knowledge/explain-grievance/${grievance.id}`, {
+        method: "POST",
+        body: JSON.stringify({
+          question: "Why is this grievance classified at this SLA risk level, and what policy-backed actions are recommended?",
+          include_similar_grievances: true,
+        }),
+      });
+      setPolicyExplain(res);
+    } catch (err) {
+      setExplainError(err instanceof Error ? err.message : "Failed to retrieve policy intelligence");
+    } finally {
+      setExplainBusy(false);
+    }
+  };
 
   const loadDetail = useCallback(async () => {
     if (!params?.id) return;
@@ -184,6 +207,73 @@ export default function GrievanceDetailPage() {
                 </CardHeader>
                 <CardContent>
                   <p className="text-body-sm text-light-on-surface">{grievance.recommended_action}</p>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between gap-2">
+                  <CardTitle className="flex items-center gap-2">
+                    <BookOpenCheck className="w-4 h-4 text-primary" />
+                    Policy Intelligence (RAG)
+                  </CardTitle>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void handleLoadPolicyIntelligence()}
+                    disabled={explainBusy}
+                  >
+                    {explainBusy ? "Retrieving..." : policyExplain ? "Refresh" : "Retrieve Policies"}
+                  </Button>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-3">
+                  <p className="text-xs text-light-on-surface-variant">
+                    Advisory retrieval from indexed municipal SOPs. Does not alter ML SLA predictions or deterministic escalation rules.
+                  </p>
+                  {explainError && (
+                    <div className="p-2.5 rounded border border-critical/30 bg-critical/5 text-xs text-critical">
+                      {explainError}
+                    </div>
+                  )}
+                  {policyExplain && (
+                    <div className="flex flex-col gap-3">
+                      <div className="p-2.5 rounded bg-light-surface-container-low border border-light-outline-variant text-xs">
+                        <div className="font-semibold mb-1">
+                          Read-Only ML Risk: {policyExplain.ml_summary.breach_probability}% ({policyExplain.ml_summary.risk_tier})
+                        </div>
+                        <p className="whitespace-pre-wrap text-light-on-surface leading-relaxed">
+                          {policyExplain.rag_response.answer}
+                        </p>
+                      </div>
+                      {policyExplain.rag_response.citations.length > 0 && (
+                        <div className="flex flex-col gap-1.5">
+                          <span className="text-xs font-semibold text-light-on-surface-variant">Supporting Citations</span>
+                          {policyExplain.rag_response.citations.map((c, idx) => (
+                            <div key={`${c.document_id}-${idx}`} className="p-2 rounded border border-light-outline-variant text-xs">
+                              <div className="flex justify-between font-medium">
+                                <span>{c.document_name} {c.page_number ? `(p.${c.page_number})` : ""}</span>
+                                <span className="font-mono text-light-on-surface-variant">{(c.similarity_score * 100).toFixed(0)}%</span>
+                              </div>
+                              <p className="text-light-on-surface-variant mt-1 line-clamp-2">{c.excerpt}</p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      {policyExplain.rag_response.similar_grievances.length > 0 && (
+                        <div className="flex flex-col gap-1.5">
+                          <span className="text-xs font-semibold text-light-on-surface-variant">Similar Authorized Records</span>
+                          {policyExplain.rag_response.similar_grievances.map((sg) => (
+                            <div key={sg.grievance_id} className="p-2 rounded border border-light-outline-variant text-xs">
+                              <div className="flex justify-between font-mono font-semibold">
+                                <span>{sg.complaint_number}</span>
+                                <span>{sg.official_status} · {(sg.similarity_score * 100).toFixed(0)}%</span>
+                              </div>
+                              <p className="text-light-on-surface-variant mt-0.5">{sg.title}</p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </CardContent>
               </Card>
 
