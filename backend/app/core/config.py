@@ -26,11 +26,6 @@ class Settings(BaseSettings):
     SYNC_DATABASE_URL: str = "postgresql+psycopg2://postgres:postgres@localhost:5432/civicpredict"
     TEST_DATABASE_URL: str = "sqlite+aiosqlite:///:memory:"
     
-    # Redis & Celery
-    REDIS_URL: str = "redis://localhost:6379/0"
-    CELERY_BROKER_URL: str = "redis://localhost:6379/0"
-    CELERY_RESULT_BACKEND: str = "redis://localhost:6379/1"
-    
     # CORS
     BACKEND_CORS_ORIGINS: List[str] = [
         "http://localhost:3000",
@@ -39,6 +34,7 @@ class Settings(BaseSettings):
         "http://127.0.0.1:5173",
         "http://localhost",
         "http://127.0.0.1",
+	"http://localhost:3001",
     ]
     
     # Proactive Escalation & Dynamic Priority Weights

@@ -139,6 +139,23 @@ async def public_citizen_submit(
     )
 
 
+@router.get(
+    "/public/track",
+    response_model=ResponseEnvelope[List[PublicGrievanceRead]],
+)
+async def public_citizen_track(
+    search: Optional[str] = Query(None, max_length=200),
+    db: AsyncSession = Depends(get_db),
+):
+    """Retrieve sanitized public grievances for the Citizen Portal tracker."""
+    filters = GrievanceFilterParams(search=search, page=1, size=20)
+    items, _ = await GrievanceService.list_grievances(db, filters)
+    return ResponseEnvelope(
+        data=[PublicGrievanceRead.model_validate(item) for item in items],
+        message="Public grievances retrieved successfully",
+    )
+
+
 # --------------------------------------------------
 # INTERNAL GRIEVANCE LIST
 # --------------------------------------------------

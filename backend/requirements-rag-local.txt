@@ -1,0 +1,3 @@
+# Optional local semantic embedding runtime (PyTorch + SentenceTransformers).
+# Not required when using GEMINI_API_KEY for embeddings.
+sentence-transformers>=3.0.0

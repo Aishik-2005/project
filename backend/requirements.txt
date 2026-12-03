@@ -17,6 +17,7 @@ joblib>=1.3.2
 websockets>=12.0
 pymupdf>=1.24.0
 python-docx>=1.1.0
-sentence-transformers>=3.0.0
 faiss-cpu>=1.8.0
 google-genai>=1.0.0
+# Optional local embeddings (omitted from core install to avoid mandatory PyTorch):
+# pip install -r backend/requirements-rag-local.txt

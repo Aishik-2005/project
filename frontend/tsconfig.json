@@ -19,7 +19,6 @@
     "incremental": true,
     "types": [
       "vite/client",
-      "google.maps",
       "node"
     ],
     "paths": {

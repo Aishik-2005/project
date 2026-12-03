@@ -90,3 +90,41 @@ async def test_proactive_escalation_worker_deduplication(db_session: AsyncSessio
     # Second immediate run should deduplicate and dispatch 0 new alerts for same state
     count2 = await EscalationService.evaluate_and_dispatch_proactive_escalations(db_session)
     assert count2 == 0
+
+
+@pytest.mark.asyncio
+async def test_list_wards_returns_string_ward_numbers(client: AsyncClient, auth_headers: dict):
+    resp = await client.get("/api/v1/wards", headers=auth_headers)
+    assert resp.status_code == 200
+    wards = resp.json()["data"]
+    assert len(wards) == 7
+    ward_map = {w["ward_number"]: w["name"] for w in wards}
+    assert ward_map["Ward 07"] == "Chandrasekharpur"
+    assert ward_map["Ward 24"] == "Saheed Nagar"
+
+
+@pytest.mark.asyncio
+async def test_get_model_metadata_with_populated_record(
+    client: AsyncClient, auth_headers: dict, db_session: AsyncSession
+):
+    from app.models.governance import ModelMetadata
+
+    record = ModelMetadata(
+        model_name="sla_breach_rf",
+        model_type="sla_predictor",
+        version="1.0.0",
+        metrics_json='{"roc_auc": 0.894}',
+        artifact_path="ml_artifacts/sla_breach_rf.joblib",
+        is_active=True,
+    )
+    db_session.add(record)
+    await db_session.commit()
+
+    resp = await client.get("/api/v1/models/metadata", headers=auth_headers)
+    assert resp.status_code == 200
+    items = resp.json()["data"]
+    assert len(items) == 1
+    assert items[0]["model_name"] == "sla_breach_rf"
+    assert items[0]["model_type"] == "sla_predictor"
+    assert items[0]["version"] == "1.0.0"
+    assert items[0]["is_active"] is True

@@ -110,3 +110,38 @@ async def test_ml_auto_routes_to_correct_department(client: AsyncClient, auth_he
         assert resp.status_code == 201
         data = resp.json()["data"]
         assert data["department_code"] == expected_dept_code
+
+
+@pytest.mark.asyncio
+async def test_public_citizen_submit_track_and_dashboard_reflection(
+    client: AsyncClient, auth_headers: dict
+):
+    before_ov = (await client.get("/api/v1/analytics/overview", headers=auth_headers)).json()["data"]
+
+    submit_resp = await client.post(
+        "/api/v1/grievances/public/submit",
+        json={
+            "title": "Sewage contaminated tap water in Nayapalli",
+            "description": "Foul smelling yellow drinking water from municipal pipeline causing illness.",
+            "category": "Auto",
+            "ward_id": 3,
+            "location_label": "Ward 16 · Nayapalli",
+            "latitude": 20.2982,
+            "longitude": 85.8142,
+            "priority": "Critical",
+            "sla_window_hours": 24,
+        },
+    )
+    assert submit_resp.status_code == 201
+    created = submit_resp.json()["data"]
+    assert created["category"] in ("Water Quality", "Water Pipeline")
+    assert "breach_locked" not in created
+
+    track_resp = await client.get("/api/v1/grievances/public/track")
+    assert track_resp.status_code == 200
+    tracked = track_resp.json()["data"]
+    assert any(item["complaint_number"] == created["complaint_number"] for item in tracked)
+    assert all("breach_locked" not in item for item in tracked)
+
+    after_ov = (await client.get("/api/v1/analytics/overview", headers=auth_headers)).json()["data"]
+    assert after_ov["total_grievances"] == before_ov["total_grievances"] + 1

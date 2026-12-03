@@ -72,6 +72,9 @@ export const MapLibreWardMap: React.FC<MapLibreWardMapProps> = ({
     markersRef.current = [];
 
     wards.forEach((w) => {
+      if (!Number.isFinite(w.longitude) || !Number.isFinite(w.latitude)) {
+        return;
+      }
       const isSelected = selectedWard === w.ward_number;
       const isCritical = w.high_risk_count >= 2;
       const isWarning = !isCritical && w.high_risk_count >= 1;

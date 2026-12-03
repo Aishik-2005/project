@@ -33,12 +33,12 @@ router = APIRouter(
 
 class WardRead(BaseModel):
     id: int
-    ward_number: int
+    ward_number: str
     name: str
     zone: Optional[str] = None
     latitude: Optional[float] = None
     longitude: Optional[float] = None
-    boundary_geojson: Optional[dict] = None
+    boundary_geojson: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -54,10 +54,11 @@ class DepartmentRead(BaseModel):
 
 class ModelMetadataRead(BaseModel):
     id: int
-    name: str
-    type: str
+    model_name: str
+    model_type: str
     version: str
     trained_at: Optional[datetime] = None
+    is_active: bool = True
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -199,13 +200,7 @@ async def get_model_metadata(
 
     return ResponseEnvelope(
         data=[
-            ModelMetadataRead(
-                id=model.id,
-                name=model.model_name,
-                type=model.model_type,
-                version=model.version,
-                trained_at=model.trained_at,
-            )
+            ModelMetadataRead.model_validate(model)
             for model in models
         ],
         message="Model metadata retrieved successfully",
