@@ -14,5 +14,9 @@ ml_artifacts
 node_modules
 frontend/node_modules
 frontend/.next
+frontend/e2e
+frontend/src/test
+frontend/vitest.config.ts
+frontend/tsconfig.tsbuildinfo
 docker-compose.yml
 pytest.ini
