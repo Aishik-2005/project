@@ -89,6 +89,11 @@ export async function apiFetch<T>(
   }
 
   if (!res.ok) {
+    if (res.status === 404 && getApiBase() === "/api/v1") {
+      throw new Error(
+        "Backend API not found (404 on /api/v1). Set NEXT_PUBLIC_API_URL to your Render backend URL (e.g. https://<your-service>.onrender.com/api/v1) in Vercel Environment Variables and redeploy."
+      );
+    }
     throw new Error(
       json?.detail || json?.message || (rawText && rawText.length < 200 ? rawText : `Request failed (${res.status})`)
     );

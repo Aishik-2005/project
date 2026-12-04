@@ -98,6 +98,13 @@ class Settings(BaseSettings):
     RAG_RELEVANCE_THRESHOLD: float = 0.35
     RAG_STORAGE_DIR: str = "rag_store"
     RAG_MAX_FILE_SIZE_MB: int = 15
+
+    # Supabase Managed Platform (PostgreSQL / Storage / Realtime / pgvector)
+    SUPABASE_URL: Optional[str] = None
+    SUPABASE_ANON_KEY: Optional[str] = None
+    SUPABASE_SERVICE_ROLE_KEY: Optional[str] = None
+    SUPABASE_STORAGE_BUCKET_ATTACHMENTS: str = "grievance-attachments"
+    SUPABASE_STORAGE_BUCKET_RAG: str = "rag-documents"
     
     model_config = SettingsConfigDict(
         env_file=".env",

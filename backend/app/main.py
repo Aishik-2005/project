@@ -2,6 +2,7 @@
 import asyncio
 import json
 import logging
+import os
 from contextlib import asynccontextmanager
 from typing import Set
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
@@ -46,29 +47,31 @@ ws_manager = ConnectionManager()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application startup & shutdown events."""
-    # Ensure tables exist in the database
-    async with async_engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-        # Non-destructive column check for existing SQLite/Postgres DBs
-        try:
-            from sqlalchemy import text
-            if conn.dialect.name == "sqlite":
-                cols = {row[1] for row in (await conn.execute(text("PRAGMA table_info(grievances)"))).fetchall()}
-                if "is_simulated" not in cols:
-                    await conn.execute(text("ALTER TABLE grievances ADD COLUMN is_simulated BOOLEAN NOT NULL DEFAULT 0"))
-                if "simulation_run_id" not in cols:
-                    await conn.execute(text("ALTER TABLE grievances ADD COLUMN simulation_run_id VARCHAR(64)"))
-            else:
-                await conn.execute(text("ALTER TABLE grievances ADD COLUMN IF NOT EXISTS is_simulated BOOLEAN NOT NULL DEFAULT FALSE"))
-                await conn.execute(text("ALTER TABLE grievances ADD COLUMN IF NOT EXISTS simulation_run_id VARCHAR(64)"))
-        except Exception as e:
-            print(f"Notice: Column check skipped: {e}")
+    is_vercel_postgres = bool(os.getenv("VERCEL")) and "localhost" not in settings.DATABASE_URL
+    if not is_vercel_postgres:
+        # Ensure tables exist in local/container database
+        async with async_engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+            # Non-destructive column check for existing SQLite/Postgres DBs
+            try:
+                from sqlalchemy import text
+                if conn.dialect.name == "sqlite":
+                    cols = {row[1] for row in (await conn.execute(text("PRAGMA table_info(grievances)"))).fetchall()}
+                    if "is_simulated" not in cols:
+                        await conn.execute(text("ALTER TABLE grievances ADD COLUMN is_simulated BOOLEAN NOT NULL DEFAULT 0"))
+                    if "simulation_run_id" not in cols:
+                        await conn.execute(text("ALTER TABLE grievances ADD COLUMN simulation_run_id VARCHAR(64)"))
+                else:
+                    await conn.execute(text("ALTER TABLE grievances ADD COLUMN IF NOT EXISTS is_simulated BOOLEAN NOT NULL DEFAULT FALSE"))
+                    await conn.execute(text("ALTER TABLE grievances ADD COLUMN IF NOT EXISTS simulation_run_id VARCHAR(64)"))
+            except Exception as e:
+                print(f"Notice: Column check skipped: {e}")
 
-    # Automatically seed initial baseline municipal data if empty
-    try:
-        await seed_database()
-    except Exception as e:
-        print(f"Notice: Automatic DB seeding skipped or encountered error: {e}")
+        # Automatically seed initial baseline municipal data if empty
+        try:
+            await seed_database()
+        except Exception as e:
+            print(f"Notice: Automatic DB seeding skipped or encountered error: {e}")
 
     # Pre-warm ML models at startup to avoid cold-start latency on first request
     try:

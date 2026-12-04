@@ -23,6 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { apiFetch, clearTokens, getAccessToken, getWebSocketUrl } from "@/lib/api";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { AshokaChakra, TirangaBar } from "@/components/ui/DeshbhaktiRibbon";
 import { FloatingBackground } from "@/components/ui/FloatingBackground";
 import { UserProfile } from "@/types/civicpredict";
@@ -72,6 +73,40 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           clearTokens();
           router.push("/login");
         });
+    }
+
+    const supabase = getSupabaseBrowserClient();
+    if (supabase) {
+      const channel = supabase
+        .channel("civicpredict-dashboard")
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "grievances" },
+          (payload) => {
+            window.dispatchEvent(new CustomEvent("civicpredict:realtime", { detail: payload }));
+          }
+        )
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "grievance_timeline" },
+          (payload) => {
+            window.dispatchEvent(new CustomEvent("civicpredict:realtime", { detail: payload }));
+          }
+        )
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "escalation_history" },
+          (payload) => {
+            window.dispatchEvent(new CustomEvent("civicpredict:realtime", { detail: payload }));
+          }
+        )
+        .subscribe((status) => {
+          setWsConnected(status === "SUBSCRIBED");
+        });
+
+      return () => {
+        void supabase.removeChannel(channel);
+      };
     }
 
     let ws: WebSocket | null = null;

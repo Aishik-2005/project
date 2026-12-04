@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import NullPool
 from app.core.config import settings
 
 
@@ -24,15 +25,25 @@ def _resolve_async_db_url() -> str:
 
 _ASYNC_DB_URL = _resolve_async_db_url()
 _IS_SQLITE = _ASYNC_DB_URL.startswith("sqlite")
+_IS_SERVERLESS = bool(os.getenv("VERCEL"))
+_IS_SUPABASE_POOLER = "pooler.supabase.com" in _ASYNC_DB_URL or ":6543" in _ASYNC_DB_URL
+
+_async_engine_kwargs: dict = {
+    "echo": False,
+    "future": True,
+    "pool_pre_ping": True,
+}
+if _IS_SERVERLESS and not _IS_SQLITE:
+    _async_engine_kwargs["poolclass"] = NullPool
+elif not _IS_SQLITE:
+    _async_engine_kwargs["pool_size"] = 10
+    _async_engine_kwargs["max_overflow"] = 20
+
+if _IS_SUPABASE_POOLER:
+    _async_engine_kwargs["connect_args"] = {"statement_cache_size": 0}
 
 # Async engine for application runtime
-async_engine = create_async_engine(
-    _ASYNC_DB_URL,
-    echo=False,
-    future=True,
-    pool_pre_ping=True,
-    **({} if _IS_SQLITE else {"pool_size": 10, "max_overflow": 20}),
-)
+async_engine = create_async_engine(_ASYNC_DB_URL, **_async_engine_kwargs)
 
 AsyncSessionLocal = async_sessionmaker(
     bind=async_engine,
