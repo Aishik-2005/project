@@ -8,7 +8,7 @@ STABLE
 SECURITY DEFINER
 SET search_path = public
 AS $$
-    SELECT role FROM public.users WHERE auth_user_id = auth.uid() AND is_active = TRUE LIMIT 1;
+    SELECT role::TEXT FROM public.users WHERE auth_user_id = auth.uid() AND is_active = TRUE LIMIT 1;
 $$;
 
 CREATE OR REPLACE FUNCTION public.civic_user_department_id()
@@ -39,7 +39,7 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
     SELECT COALESCE(
-        (SELECT is_superuser OR role IN ('system_admin', 'municipal_admin')
+        (SELECT is_superuser OR role::TEXT IN ('system_admin', 'municipal_admin')
          FROM public.users WHERE auth_user_id = auth.uid() AND is_active = TRUE LIMIT 1),
         FALSE
     );
@@ -105,6 +105,11 @@ DROP POLICY IF EXISTS "grievances_rbac_update" ON public.grievances;
 CREATE POLICY "grievances_rbac_update" ON public.grievances
     FOR UPDATE TO authenticated
     USING (
+        public.civic_is_admin()
+        OR (public.civic_user_role() = 'department_officer' AND department_id = public.civic_user_department_id())
+        OR (public.civic_user_role() = 'ward_officer' AND ward_id = public.civic_user_ward_id())
+    )
+    WITH CHECK (
         public.civic_is_admin()
         OR (public.civic_user_role() = 'department_officer' AND department_id = public.civic_user_department_id())
         OR (public.civic_user_role() = 'ward_officer' AND ward_id = public.civic_user_ward_id())
@@ -197,12 +202,25 @@ ON CONFLICT (id) DO NOTHING;
 DROP POLICY IF EXISTS "storage_rag_auth_read" ON storage.objects;
 CREATE POLICY "storage_rag_auth_read" ON storage.objects
     FOR SELECT TO authenticated
-    USING (bucket_id IN ('rag-documents', 'grievance-attachments'));
+    USING (bucket_id = 'rag-documents');
+
+DROP POLICY IF EXISTS "storage_grievance_attach_read" ON storage.objects;
+CREATE POLICY "storage_grievance_attach_read" ON storage.objects
+    FOR SELECT TO authenticated
+    USING (
+        bucket_id = 'grievance-attachments'
+        AND (public.civic_is_admin() OR public.civic_user_role() IN ('department_officer', 'ward_officer'))
+    );
 
 DROP POLICY IF EXISTS "storage_rag_admin_write" ON storage.objects;
 CREATE POLICY "storage_rag_admin_write" ON storage.objects
     FOR INSERT TO authenticated
     WITH CHECK (bucket_id = 'rag-documents' AND public.civic_is_admin());
+
+DROP POLICY IF EXISTS "storage_rag_admin_delete" ON storage.objects;
+CREATE POLICY "storage_rag_admin_delete" ON storage.objects
+    FOR DELETE TO authenticated
+    USING (bucket_id IN ('rag-documents', 'grievance-attachments') AND public.civic_is_admin());
 
 DROP POLICY IF EXISTS "storage_grievance_attach_upload" ON storage.objects;
 CREATE POLICY "storage_grievance_attach_upload" ON storage.objects

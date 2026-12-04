@@ -23,13 +23,46 @@ class VectorSearchHit:
     metadata: Dict[str, Any]
 
 
+class _NumpyFlatIPIndex:
+    """Pure-NumPy inner-product index matching faiss.IndexFlatIP for serverless environments."""
+
+    def __init__(self, dim: int):
+        self.d = dim
+        self._matrix = np.empty((0, dim), dtype=np.float32)
+
+    @property
+    def ntotal(self) -> int:
+        return int(self._matrix.shape[0])
+
+    def add(self, vectors: np.ndarray) -> None:
+        arr = np.asarray(vectors, dtype=np.float32)
+        if arr.ndim == 1:
+            arr = arr.reshape(1, -1)
+        self._matrix = arr if self._matrix.shape[0] == 0 else np.vstack([self._matrix, arr])
+
+    def search(self, query: np.ndarray, top_k: int):
+        if self._matrix.shape[0] == 0 or top_k <= 0:
+            return np.empty((1, 0), dtype=np.float32), np.empty((1, 0), dtype=np.int64)
+        q = np.asarray(query, dtype=np.float32).reshape(1, -1)
+        scores = (self._matrix @ q.T).ravel()
+        k = min(top_k, scores.shape[0])
+        top_idx = np.argsort(-scores)[:k]
+        return scores[top_idx].reshape(1, -1).astype(np.float32), top_idx.reshape(1, -1).astype(np.int64)
+
+
 class FaissVectorStore:
-    """Persistent local FAISS IndexFlatIP store paired with a JSON metadata map."""
+    """Persistent local FAISS IndexFlatIP store (with pure-NumPy fallback) paired with metadata map."""
 
     def __init__(self, storage_dir: Optional[str] = None, dimension: int = 384):
-        self.storage_dir = storage_dir or settings.RAG_STORAGE_DIR
+        default_dir = (
+            os.path.join("/tmp", "rag_store")
+            if os.getenv("VERCEL") and not os.path.isabs(settings.RAG_STORAGE_DIR)
+            else settings.RAG_STORAGE_DIR
+        )
+        self.storage_dir = storage_dir or default_dir
         self.dimension = dimension
         self.index_path = os.path.join(self.storage_dir, "knowledge.faiss")
+        self.npy_path = os.path.join(self.storage_dir, "knowledge_vectors.npy")
         self.meta_path = os.path.join(self.storage_dir, "knowledge_meta.json")
         self._lock = threading.Lock()
         self._index = None
@@ -37,20 +70,24 @@ class FaissVectorStore:
         self._load()
 
     def _ensure_faiss(self):
-        import faiss  # Lazy import so module can be imported even before faiss check
-
-        return faiss
+        try:
+            import faiss  # Lazy import; optional when running in slim serverless environments
+            return faiss
+        except ImportError:
+            return None
 
     def _create_empty_index(self, dim: int):
         faiss = self._ensure_faiss()
         self.dimension = dim
-        return faiss.IndexFlatIP(dim)
+        if faiss is not None:
+            return faiss.IndexFlatIP(dim)
+        return _NumpyFlatIPIndex(dim)
 
     def _load(self) -> None:
         os.makedirs(self.storage_dir, exist_ok=True)
-        if os.path.exists(self.index_path) and os.path.exists(self.meta_path):
+        faiss = self._ensure_faiss()
+        if faiss is not None and os.path.exists(self.index_path) and os.path.exists(self.meta_path):
             try:
-                faiss = self._ensure_faiss()
                 self._index = faiss.read_index(self.index_path)
                 self.dimension = self._index.d
                 with open(self.meta_path, "r", encoding="utf-8") as fh:
@@ -61,6 +98,20 @@ class FaissVectorStore:
                 logger.warning("FAISS index/metadata length mismatch; resetting empty store.")
             except Exception as exc:
                 logger.warning("Failed to load FAISS index (%s); starting empty.", exc)
+        elif os.path.exists(self.npy_path) and os.path.exists(self.meta_path):
+            try:
+                mat = np.load(self.npy_path)
+                with open(self.meta_path, "r", encoding="utf-8") as fh:
+                    data = json.load(fh)
+                if isinstance(data, list) and mat.ndim == 2 and mat.shape[0] == len(data):
+                    idx = _NumpyFlatIPIndex(int(mat.shape[1]))
+                    idx.add(mat)
+                    self._index = idx
+                    self.dimension = idx.d
+                    self._records = data
+                    return
+            except Exception as exc:
+                logger.warning("Failed to load NumPy vector index (%s); starting empty.", exc)
         self._index = None
         self._records = []
 
@@ -69,7 +120,10 @@ class FaissVectorStore:
         faiss = self._ensure_faiss()
         if self._index is None:
             self._index = self._create_empty_index(self.dimension)
-        faiss.write_index(self._index, self.index_path)
+        if faiss is not None and not isinstance(self._index, _NumpyFlatIPIndex):
+            faiss.write_index(self._index, self.index_path)
+        elif isinstance(self._index, _NumpyFlatIPIndex):
+            np.save(self.npy_path, self._index._matrix)
         with open(self.meta_path, "w", encoding="utf-8") as fh:
             json.dump(self._records, fh, ensure_ascii=False, indent=2)
 

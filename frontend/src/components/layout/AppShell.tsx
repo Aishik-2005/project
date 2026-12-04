@@ -77,8 +77,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
     const supabase = getSupabaseBrowserClient();
     if (supabase) {
+      // Broadcast channel works with custom FastAPI JWT auth; postgres_changes activates when Supabase Auth session exists
       const channel = supabase
         .channel("civicpredict-dashboard")
+        .on("broadcast", { event: "dashboard_update" }, (payload) => {
+          window.dispatchEvent(new CustomEvent("civicpredict:realtime", { detail: payload }));
+        })
         .on(
           "postgres_changes",
           { event: "*", schema: "public", table: "grievances" },

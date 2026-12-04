@@ -70,12 +70,34 @@ def _detect_heading(text_block: str) -> Optional[str]:
 
 
 def _extract_pdf(content: bytes) -> List[ExtractedPage]:
-    try:
-        import fitz  # PyMuPDF
-    except ImportError as exc:
-        raise DocumentExtractionError("PyMuPDF (pymupdf) is required for PDF extraction.") from exc
+    from io import BytesIO
 
     pages: List[ExtractedPage] = []
+    try:
+        from pypdf import PdfReader
+
+        reader = PdfReader(BytesIO(content))
+        for idx, page in enumerate(reader.pages, start=1):
+            cleaned = clean_extracted_text(page.extract_text() or "")
+            if cleaned:
+                pages.append(
+                    ExtractedPage(
+                        page_number=idx,
+                        section_title=_detect_heading(cleaned),
+                        text=cleaned,
+                    )
+                )
+        return pages
+    except ImportError:
+        pass
+    except Exception as exc:
+        raise DocumentExtractionError(f"Corrupt or unreadable PDF document: {exc}") from exc
+
+    try:
+        import fitz  # PyMuPDF fallback if pypdf is not installed
+    except ImportError as exc:
+        raise DocumentExtractionError("pypdf or PyMuPDF is required for PDF extraction.") from exc
+
     try:
         with fitz.open(stream=content, filetype="pdf") as doc:
             for idx, page in enumerate(doc, start=1):
