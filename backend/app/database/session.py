@@ -42,11 +42,22 @@ AsyncSessionLocal = async_sessionmaker(
 )
 
 # Synchronous engine for Alembic migrations and utility scripts
-_SYNC_DB_URL = (
-    "sqlite:////tmp/civicpredict.db"
-    if (os.getenv("VERCEL") and "localhost" in settings.SYNC_DATABASE_URL)
-    else settings.SYNC_DATABASE_URL
-)
+def _resolve_sync_db_url() -> str:
+    if os.getenv("VERCEL") and "localhost" in settings.SYNC_DATABASE_URL:
+        return "sqlite:////tmp/civicpredict.db"
+    if "localhost" in settings.SYNC_DATABASE_URL and "localhost" not in settings.DATABASE_URL:
+        url = settings.DATABASE_URL
+        if url.startswith("postgres://"):
+            return url.replace("postgres://", "postgresql+psycopg2://", 1)
+        if url.startswith("postgresql+asyncpg://"):
+            return url.replace("postgresql+asyncpg://", "postgresql+psycopg2://", 1)
+        if url.startswith("postgresql://"):
+            return url.replace("postgresql://", "postgresql+psycopg2://", 1)
+        return url
+    return settings.SYNC_DATABASE_URL
+
+
+_SYNC_DB_URL = _resolve_sync_db_url()
 sync_engine = create_engine(
     _SYNC_DB_URL,
     pool_pre_ping=True,

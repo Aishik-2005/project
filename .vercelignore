@@ -1,5 +1,5 @@
 .venv
-backend/.venv
+backend
 venv
 __pycache__
 *.py[cod]
@@ -7,9 +7,12 @@ __pycache__
 *.db
 rag_store
 .gravitas
-backend/tests
 data
+docs
+infrastructure
 ml_artifacts
-backend/ml_artifacts
 node_modules
+frontend/node_modules
 frontend/.next
+docker-compose.yml
+pytest.ini
