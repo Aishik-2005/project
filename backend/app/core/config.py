@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     TEST_DATABASE_URL: str = "sqlite+aiosqlite:///:memory:"
     
     # CORS
+    FRONTEND_URL: Optional[str] = None
     BACKEND_CORS_ORIGINS: List[str] = [
         "http://localhost:3000",
         "http://127.0.0.1:3000",
@@ -34,8 +35,18 @@ class Settings(BaseSettings):
         "http://127.0.0.1:5173",
         "http://localhost",
         "http://127.0.0.1",
-	"http://localhost:3001",
+        "http://localhost:3001",
     ]
+    BACKEND_CORS_ORIGIN_REGEX: Optional[str] = r"^https://[a-zA-Z0-9-]+\.vercel\.app$"
+
+    @field_validator("BACKEND_CORS_ORIGINS", mode="before")
+    @classmethod
+    def assemble_cors_origins(cls, v: Union[str, List[str]]) -> List[str]:
+        if isinstance(v, str) and not v.strip().startswith("["):
+            return [i.strip().rstrip("/") for i in v.split(",") if i.strip()]
+        if isinstance(v, list):
+            return [str(i).strip().rstrip("/") for i in v if str(i).strip()]
+        return v
     
     # Proactive Escalation & Dynamic Priority Weights
     # Formula: DPS = 0.40R + 0.25S + 0.20I + 0.15A
@@ -58,6 +69,24 @@ class Settings(BaseSettings):
 
     # Demo Auth
     DEMO_LOGIN_ENABLED: bool = True
+
+    # Citizen OTP Verification (Gmail SMTP & Twilio / Fast2SMS)
+    SMTP_HOST: str = "smtp.gmail.com"
+    SMTP_PORT: int = 587
+    SMTP_USER: Optional[str] = None
+    SMTP_PASSWORD: Optional[str] = None
+    SMTP_FROM_EMAIL: Optional[str] = None
+    SMS_PROVIDER: str = "twilio"  # "twilio" or "fast2sms"
+    TWILIO_ACCOUNT_SID: Optional[str] = None
+    TWILIO_AUTH_TOKEN: Optional[str] = None
+    TWILIO_FROM_NUMBER: Optional[str] = None
+    FAST2SMS_API_KEY: Optional[str] = None
+    OTP_TTL_SECONDS: int = 300
+    OTP_MAX_ATTEMPTS: int = 5
+    OTP_RESEND_COOLDOWN_SECONDS: int = 60
+    OTP_RATE_LIMIT_MAX_REQUESTS: int = 5
+    OTP_RATE_LIMIT_WINDOW_SECONDS: int = 900
+    OTP_VERIFICATION_TOKEN_MINUTES: int = 15
 
     # RAG & Gemini Knowledge Intelligence
     GEMINI_API_KEY: Optional[str] = None

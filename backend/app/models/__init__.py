@@ -23,6 +23,7 @@ from app.models.knowledge import (
     KnowledgeDocument,
     VerificationStatus,
 )
+from app.models.otp import OtpVerification
 
 __all__ = [
     "Department",
@@ -48,4 +49,5 @@ __all__ = [
     "IngestionStatus",
     "VerificationStatus",
     "DocumentType",
+    "OtpVerification",
 ]

@@ -1,7 +1,7 @@
 """Grievance schemas for requests, responses, and timeline."""
 from datetime import datetime
-from typing import List, Optional
-from pydantic import BaseModel, ConfigDict, Field
+from typing import List, Literal, Optional
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from app.models.grievance import OfficialStatus, PriorityTier, RiskTier
 
 
@@ -112,6 +112,9 @@ class PublicGrievanceRead(BaseModel):
     submitted_at: datetime
     citizen_confirmed_resolved: Optional[bool] = None
     citizen_feedback_note: Optional[str] = None
+    tracking_notification_sent: Optional[bool] = None
+    tracking_notification_channel: Optional[str] = None
+    tracking_notification_detail: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -119,6 +122,7 @@ class PublicGrievanceRead(BaseModel):
 class CitizenFeedbackRequest(BaseModel):
     confirmed_resolved: bool
     comment: Optional[str] = Field(None, max_length=500)
+    rating: Optional[int] = Field(None, ge=1, le=5)
 
 
 class SupervisorUnlockRequest(BaseModel):
@@ -137,3 +141,41 @@ class GrievanceFilterParams(BaseModel):
     size: int = 20
     sort_by: str = "dynamic_priority_score"  # dynamic_priority_score, submitted_at, breach_probability, sla_deadline
     sort_desc: bool = True
+
+
+class PublicOtpSendRequest(BaseModel):
+    session_id: str = Field(..., min_length=8, max_length=64)
+    full_name: str = Field(..., min_length=2, max_length=150)
+    email: EmailStr
+    mobile: str = Field(..., pattern=r"^[6-9]\d{9}$")
+    channel: Literal["email", "sms"]
+
+
+class PublicOtpSendResponse(BaseModel):
+    sent: bool
+    channel: str
+    masked_destination: str
+    expires_in_seconds: int
+    resend_cooldown_seconds: int
+
+
+class PublicOtpVerifyRequest(BaseModel):
+    session_id: str = Field(..., min_length=8, max_length=64)
+    mobile: str = Field(..., pattern=r"^[6-9]\d{9}$")
+    otp: str = Field(..., pattern=r"^\d{6}$")
+
+
+class PublicOtpVerifyResponse(BaseModel):
+    verified: bool
+    mobile: str
+    email: str
+    verification_token: str
+    expires_in_seconds: int
+
+
+class PublicGrievanceCreate(GrievanceCreate):
+    session_id: str = Field(..., min_length=8, max_length=64)
+    mobile: str = Field(..., pattern=r"^[6-9]\d{9}$")
+    email: EmailStr
+    verification_token: str = Field(..., min_length=20)
+    notification_channel: Optional[Literal["email", "sms", "both"]] = None

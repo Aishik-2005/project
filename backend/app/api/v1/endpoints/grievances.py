@@ -10,12 +10,14 @@ from fastapi import (
     Depends,
     HTTPException,
     Query,
+    Request,
     status,
 )
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, require_roles
+from app.core.security import verify_citizen_verification_token
 from app.database.session import get_db
 
 from app.models.grievance import (
@@ -37,11 +39,17 @@ from app.schemas.grievance import (
     GrievanceFilterParams,
     GrievanceRead,
     GrievanceUpdate,
+    PublicGrievanceCreate,
     PublicGrievanceRead,
+    PublicOtpSendRequest,
+    PublicOtpSendResponse,
+    PublicOtpVerifyRequest,
+    PublicOtpVerifyResponse,
     SupervisorUnlockRequest,
 )
 
 from app.services.grievance_service import GrievanceService
+from app.services.otp_service import OtpError, OtpService
 
 
 logger = logging.getLogger(__name__)
@@ -107,6 +115,66 @@ def check_grievance_access(
 
 
 # --------------------------------------------------
+# PUBLIC CITIZEN OTP VERIFICATION
+# --------------------------------------------------
+
+
+@router.post(
+    "/public/otp/send",
+    response_model=ResponseEnvelope[PublicOtpSendResponse],
+)
+async def send_public_citizen_otp(
+    body: PublicOtpSendRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+):
+    """Generate and deliver a 6-digit OTP via Gmail SMTP or Twilio/Fast2SMS."""
+    client_ip = request.client.host if request.client else None
+    try:
+        result = await OtpService.send_otp(
+            db=db,
+            session_id=body.session_id,
+            full_name=body.full_name,
+            email=str(body.email),
+            mobile=body.mobile,
+            channel=body.channel,
+            client_ip=client_ip,
+        )
+    except OtpError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+
+    return ResponseEnvelope(
+        data=PublicOtpSendResponse(**result),
+        message=f"OTP sent via {body.channel.upper()} to {result['masked_destination']}.",
+    )
+
+
+@router.post(
+    "/public/otp/verify",
+    response_model=ResponseEnvelope[PublicOtpVerifyResponse],
+)
+async def verify_public_citizen_otp(
+    body: PublicOtpVerifyRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    """Verify the 6-digit OTP and issue a short-lived contact-bound verification token."""
+    try:
+        result = await OtpService.verify_otp(
+            db=db,
+            session_id=body.session_id,
+            mobile=body.mobile,
+            otp=body.otp,
+        )
+    except OtpError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+
+    return ResponseEnvelope(
+        data=PublicOtpVerifyResponse(**result),
+        message="OTP verified successfully.",
+    )
+
+
+# --------------------------------------------------
 # PUBLIC GRIEVANCE SUBMISSION
 # --------------------------------------------------
 
@@ -116,11 +184,21 @@ def check_grievance_access(
     status_code=status.HTTP_201_CREATED,
 )
 async def public_citizen_submit(
-    body: GrievanceCreate,
-
+    body: PublicGrievanceCreate,
     db: AsyncSession = Depends(get_db),
 ):
-    """Register a grievance through the public citizen portal."""
+    """Register a grievance through the public citizen portal after mandatory OTP verification."""
+    claims = verify_citizen_verification_token(
+        token=body.verification_token,
+        session_id=body.session_id,
+        mobile=body.mobile,
+        email=str(body.email),
+    )
+    if not claims:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Valid OTP verification token is required before submitting a grievance.",
+        )
 
     created = await GrievanceService.create_grievance(
         db,
@@ -128,13 +206,35 @@ async def public_citizen_submit(
         actor_name="Citizen Portal",
     )
 
+    notify_channel = body.notification_channel or claims.get("channel") or "email"
+    notify_result = await OtpService.send_tracking_notification(
+        channel=notify_channel,
+        full_name=claims.get("full_name") or "Citizen",
+        email=str(body.email),
+        mobile=body.mobile,
+        complaint_number=created.complaint_number,
+        title=created.title,
+        department_name=created.department_name,
+        ward_name=created.ward_name,
+    )
+
     logger.info(
-        "Public grievance submitted: grievance_id=%s",
+        "Public grievance submitted: grievance_id=%s tracking_notified=%s (%s)",
         created.id,
+        notify_result["sent"],
+        notify_result["channel"],
+    )
+
+    payload = PublicGrievanceRead.model_validate(created).model_copy(
+        update={
+            "tracking_notification_sent": notify_result["sent"],
+            "tracking_notification_channel": notify_result["channel"],
+            "tracking_notification_detail": notify_result["detail"],
+        }
     )
 
     return ResponseEnvelope(
-        data=PublicGrievanceRead.model_validate(created),
+        data=payload,
         message="Your grievance has been registered successfully",
     )
 
@@ -530,6 +630,7 @@ async def submit_citizen_feedback(
         grievance_id=grievance_id,
         confirmed_resolved=body.confirmed_resolved,
         comment=body.comment,
+        rating=body.rating,
     )
 
     if not updated:

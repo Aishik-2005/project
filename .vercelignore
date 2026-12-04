@@ -1,0 +1,15 @@
+.venv
+backend/.venv
+venv
+__pycache__
+*.py[cod]
+.pytest_cache
+*.db
+rag_store
+.gravitas
+backend/tests
+data
+ml_artifacts
+backend/ml_artifacts
+node_modules
+frontend/.next

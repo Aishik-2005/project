@@ -519,7 +519,11 @@ class GrievanceService:
 
     @staticmethod
     async def submit_citizen_feedback(
-        db: AsyncSession, grievance_id: int, confirmed_resolved: bool, comment: Optional[str]
+        db: AsyncSession,
+        grievance_id: int,
+        confirmed_resolved: bool,
+        comment: Optional[str],
+        rating: Optional[int] = None,
     ) -> Optional[GrievanceRead]:
         query = select(Grievance).where(Grievance.id == grievance_id)
         res = await db.execute(query)
@@ -529,8 +533,11 @@ class GrievanceService:
 
         now = datetime.now(timezone.utc)
         grievance.citizen_confirmed_resolved = confirmed_resolved
-        grievance.citizen_feedback_note = comment or (
+        base_note = comment or (
             "Citizen confirmed on-ground resolution." if confirmed_resolved else "Citizen reported issue still unresolved."
+        )
+        grievance.citizen_feedback_note = (
+            f"[Website Rating: {rating}/5] {base_note}" if rating is not None else base_note
         )
 
         # If citizen disputes resolution, automatically reopen to Escalated

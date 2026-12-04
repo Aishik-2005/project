@@ -93,9 +93,16 @@ app = FastAPI(
 )
 
 # CORS Middleware
+_cors_origins = list(settings.BACKEND_CORS_ORIGINS)
+if settings.FRONTEND_URL:
+    _frontend_origin = settings.FRONTEND_URL.strip().rstrip("/")
+    if _frontend_origin and _frontend_origin not in _cors_origins:
+        _cors_origins.append(_frontend_origin)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.BACKEND_CORS_ORIGINS,
+    allow_origins=_cors_origins,
+    allow_origin_regex=settings.BACKEND_CORS_ORIGIN_REGEX,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

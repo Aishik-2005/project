@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_current_user
 from app.database.session import get_db
 from app.models import DocumentType, User, UserRole, VerificationStatus
+from app.ml import classifier_instance
 from app.rag.embedder import EmbeddingServiceError
 from app.rag.extractor import DocumentExtractionError
 from app.rag.service import knowledge_service
@@ -20,6 +21,8 @@ from app.schemas.knowledge import (
     KnowledgeIngestResult,
     KnowledgeQueryRequest,
     KnowledgeQueryResponse,
+    PublicCitizenGuidanceRequest,
+    PublicCitizenGuidanceResponse,
 )
 
 logger = logging.getLogger(__name__)
@@ -66,6 +69,74 @@ async def knowledge_health(
     _require_officer_access(current_user)
     health = await knowledge_service.get_health(db)
     return ResponseEnvelope(data=health, message="Knowledge subsystem status retrieved.")
+
+
+@router.post("/public/citizen-guidance", response_model=ResponseEnvelope[PublicCitizenGuidanceResponse])
+async def public_citizen_rag_guidance(body: PublicCitizenGuidanceRequest):
+    """Public RAG policy & SLA guidance for Citizen Portal (verified policies only, no grievance records)."""
+    combined = f"{body.category} {body.sub_category or ''} {body.description}".strip()
+    predicted_cat, _ = classifier_instance.predict(combined)
+
+    dept_map = {
+        "Water Pipeline": "Water Supply & Sewerage",
+        "Water Quality": "Water Supply & Sewerage",
+        "Drainage": "Drainage & Stormwater",
+        "Street Lighting": "Street Lighting & Electrical",
+        "Solid Waste": "Sanitation & Solid Waste",
+        "Road Repair": "Public Works & Roads",
+        "Encroachment": "Public Works & Roads",
+    }
+    suggested_dept = dept_map.get(predicted_cat, "General Municipal")
+
+    try:
+        retrieval = knowledge_service.retriever.retrieve_chunks(
+            query=f"SLA deadline and procedure for {body.category} {body.sub_category or ''} {body.description}",
+            top_k=3,
+            verified_only=True,
+        )
+        gen = knowledge_service.generator.generate(
+            question=f"What is the applicable BMC SLA and citizen guidance for: {body.category} ({body.sub_category or 'General'})?",
+            retrieval=retrieval,
+        )
+        return ResponseEnvelope(
+            data=PublicCitizenGuidanceResponse(
+                suggested_category=predicted_cat,
+                suggested_department=suggested_dept,
+                guidance_summary=gen.answer,
+                citations=[
+                    {
+                        "document_id": c.document_id,
+                        "document_name": c.document_name,
+                        "document_type": c.document_type,
+                        "department": c.department,
+                        "page_number": c.page_number,
+                        "section_title": c.section_title,
+                        "verification_status": c.verification_status,
+                        "similarity_score": c.similarity_score,
+                        "excerpt": c.excerpt,
+                    }
+                    for c in gen.citations
+                ],
+                insufficient_evidence=gen.insufficient_evidence,
+                generation_mode=gen.generation_mode,
+            ),
+            message="Public citizen RAG guidance retrieved.",
+        )
+    except EmbeddingServiceError:
+        return ResponseEnvelope(
+            data=PublicCitizenGuidanceResponse(
+                suggested_category=predicted_cat,
+                suggested_department=suggested_dept,
+                guidance_summary=(
+                    f"Auto-routed to {suggested_dept} ({predicted_cat}). "
+                    "Policy vector retrieval is currently offline; standard municipal SLA tracking applies."
+                ),
+                citations=[],
+                insufficient_evidence=True,
+                generation_mode="ml_routing_fallback",
+            ),
+            message="Fallback routing guidance returned.",
+        )
 
 
 @router.post("/ingest", response_model=ResponseEnvelope[KnowledgeIngestResult])

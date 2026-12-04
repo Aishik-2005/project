@@ -131,3 +131,18 @@ class KnowledgeHealthRead(BaseModel):
     indexed_chunks: int
     faiss_vectors: int
     relevance_threshold: float
+
+
+class PublicCitizenGuidanceRequest(BaseModel):
+    category: str = Field(..., min_length=2, max_length=150)
+    sub_category: Optional[str] = Field(None, max_length=150)
+    description: str = Field(..., min_length=3, max_length=1000)
+
+
+class PublicCitizenGuidanceResponse(BaseModel):
+    suggested_category: str
+    suggested_department: str
+    guidance_summary: str
+    citations: List[CitationRead] = Field(default_factory=list)
+    insufficient_evidence: bool = False
+    generation_mode: str

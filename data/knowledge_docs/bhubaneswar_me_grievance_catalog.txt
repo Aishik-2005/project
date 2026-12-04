@@ -1,0 +1,13 @@
+BHUBANESWAR.ME CITIZEN SERVICES — OFFICIAL GRIEVANCE CATEGORY CATALOG (SCRAPED REFERENCE)
+Source: https://citizenservices.bhubaneswar.me/grievance/complaint-registration/grievance
+
+SECTION 1: SCRAPED PUBLIC GRIEVANCE CATEGORIES (46 CATEGORIES)
+- Street Light (Sub-categories: Repairing of street tube light, LED luminaire outage, Feeder pillar / timer fault, New pole request) -> Routed to: Street Lighting & Electrical (SLA: 48h, 24h on arterial roads)
+- Waterlogging / FSSM (faecal sludge and septage management) / Sewage line Encroachment -> Routed to: Drainage & Stormwater (SLA: 36h, 18h during monsoon)
+- Solid Waste Management / Community and Public toilet / Public Health-Bhubaneswar municipal corporation -> Routed to: Sanitation & Solid Waste (SLA: 24h)
+- Essential Services / Park Related Issues / Smart city related issues / Bus Stops - BQS -> Routed to: Public Works & Roads / Smart City Operations (SLA: 72h)
+- Building Plan Approval-Planning / Deviation of Approved Plan / Execution of UAP (UN-Authorized Proceeding) / Allotment / Lease Deed / Transfer of property -> Routed to: Public Works & Roads / Enforcement (SLA: 72h)
+- Animal & Public Safety: ABC(Animal Birth Control) Program, Birds, Rodents, Stray Buffalo, Stray Cats, Stray Cattle, Stray Dog, Stray Goat, Stray Sheep -> Routed to: Sanitation & Solid Waste / Veterinary Cell (SLA: 24h)
+- Transit & Digital Services: Bus Operations Related Complaints, Bus Related Complaints, Bus Route Related Complaints, Bus Ticket and Fare related complaints, MoBus Mobile Application, Online Citizen Services, WhatsApp Bot, WiFi -> Routed to: Smart City & Public Works (SLA: 48h)
+- Revenue & Civic Administration: Holding Tax Assessment, Market & Vending Zone Automation, NOC for Loan, Payment on allotment, Possession on allotted land, Scheme, Welfare, Miscellaneous Grievance -> Routed to: General Municipal Administration (SLA: 72h)
+- Emergency & Health: COVID 19, Emergency Response, Quarantine, Red Alert / Quarantine Violation -> Routed to: Water Supply & Sewerage / Emergency Health Cell (SLA: 24h)

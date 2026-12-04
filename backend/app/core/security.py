@@ -62,3 +62,44 @@ def decode_token(token: str) -> Optional[dict]:
         return payload
     except JWTError:
         return None
+
+
+def create_citizen_verification_token(
+    session_id: str,
+    full_name: str,
+    email: str,
+    mobile: str,
+    channel: str,
+) -> str:
+    """Create a short-lived JWT bound to verified citizen contact details and session."""
+    expire = datetime.now(timezone.utc) + timedelta(minutes=settings.OTP_VERIFICATION_TOKEN_MINUTES)
+    payload = {
+        "exp": expire,
+        "sub": f"citizen:{mobile}",
+        "session_id": session_id,
+        "full_name": full_name,
+        "email": email.lower(),
+        "mobile": mobile,
+        "channel": channel,
+        "type": "citizen_otp_verification",
+    }
+    return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+
+
+def verify_citizen_verification_token(
+    token: str,
+    session_id: str,
+    mobile: Optional[str] = None,
+    email: Optional[str] = None,
+) -> Optional[dict]:
+    """Validate citizen OTP verification token and contact/session bindings."""
+    payload = decode_token(token)
+    if not payload or payload.get("type") != "citizen_otp_verification":
+        return None
+    if payload.get("session_id") != session_id:
+        return None
+    if mobile and payload.get("mobile") != mobile:
+        return None
+    if email and payload.get("email") != email.strip().lower():
+        return None
+    return payload

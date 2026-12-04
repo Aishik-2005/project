@@ -67,6 +67,9 @@ export interface Grievance {
   supervisor_unlocked?: boolean;
   citizen_confirmed_resolved?: boolean | null;
   citizen_feedback_note?: string | null;
+  tracking_notification_sent?: boolean | null;
+  tracking_notification_channel?: string | null;
+  tracking_notification_detail?: string | null;
   contributing_factors: ContributingFactor[];
   timeline: TimelineEvent[];
   duplicate_refs: DuplicateReference[];
@@ -288,4 +291,29 @@ export interface KnowledgeHealth {
   indexed_chunks: number;
   faiss_vectors: number;
   relevance_threshold: number;
+}
+
+export interface PublicCitizenGuidanceResponse {
+  suggested_category: string;
+  suggested_department: string;
+  guidance_summary: string;
+  citations: KnowledgeCitation[];
+  insufficient_evidence: boolean;
+  generation_mode: string;
+}
+
+export interface PublicOtpSendResponse {
+  sent: boolean;
+  channel: "email" | "sms";
+  masked_destination: string;
+  expires_in_seconds: number;
+  resend_cooldown_seconds: number;
+}
+
+export interface PublicOtpVerifyResponse {
+  verified: boolean;
+  mobile: string;
+  email: string;
+  verification_token: string;
+  expires_in_seconds: number;
 }

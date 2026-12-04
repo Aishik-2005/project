@@ -226,6 +226,19 @@ async def test_knowledge_api_end_to_end_and_security(client: AsyncClient, auth_h
     assert "ml_summary" in exp_data
     assert "rag_response" in exp_data
 
+    # 5b. Public Citizen Portal RAG guidance (unauthenticated, verified policies only)
+    guidance_resp = await client.post(
+        "/api/v1/knowledge/public/citizen-guidance",
+        json={
+            "category": "Street Light",
+            "sub_category": "Repairing of street tube light",
+            "description": "Street light pole not working near Saheed Nagar",
+        },
+    )
+    assert guidance_resp.status_code == 200
+    g_data = guidance_resp.json()["data"]
+    assert g_data["suggested_department"] == "Street Lighting & Electrical"
+
     # 6. List, get detail, and delete document
     list_resp = await client.get("/api/v1/knowledge/documents", headers=auth_headers)
     assert list_resp.status_code == 200

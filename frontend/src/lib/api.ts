@@ -1,12 +1,23 @@
+function normalizeApiBase(raw: string): string {
+  const trimmed = raw.trim().replace(/\/+$/, "");
+  if (!trimmed) return "/api/v1";
+  return trimmed.endsWith("/api/v1") ? trimmed : `${trimmed}/api/v1`;
+}
+
 export function getApiBase(): string {
-  if (process.env.NEXT_PUBLIC_API_URL) return process.env.NEXT_PUBLIC_API_URL;
+  if (process.env.NEXT_PUBLIC_API_URL) {
+    return normalizeApiBase(process.env.NEXT_PUBLIC_API_URL);
+  }
   if (typeof window !== "undefined") {
-    if ((window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") && window.location.port === "3000") {
+    if (
+      (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") &&
+      window.location.port === "3000"
+    ) {
       return `http://${window.location.hostname}:8000/api/v1`;
     }
     return "/api/v1";
   }
-  return process.env.BACKEND_URL ? `${process.env.BACKEND_URL}/api/v1` : "/api/v1";
+  return process.env.BACKEND_URL ? normalizeApiBase(process.env.BACKEND_URL) : "/api/v1";
 }
 
 export function getAccessToken(): string | null {
@@ -27,26 +38,41 @@ export function clearTokens() {
   sessionStorage.removeItem("cp_user_profile");
 }
 
+interface ApiFetchOptions extends RequestInit {
+  skipAuthRedirect?: boolean;
+  includeAuth?: boolean;
+}
+
 export async function apiFetch<T>(
   endpoint: string,
-  options: RequestInit = {}
+  options: ApiFetchOptions = {}
 ): Promise<T> {
-  const token = getAccessToken();
+  const { skipAuthRedirect = false, includeAuth = true, ...fetchOptions } = options;
+  const token = includeAuth ? getAccessToken() : null;
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
-    ...(options.headers as Record<string, string>),
+    ...(fetchOptions.headers as Record<string, string>),
   };
 
   if (token) {
     headers["Authorization"] = `Bearer ${token}`;
   }
 
-  const res = await fetch(`${getApiBase()}${endpoint}`, {
-    ...options,
-    headers,
-  });
+  const normalizedPath = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
+  let res: Response;
+  try {
+    res = await fetch(`${getApiBase()}${normalizedPath}`, {
+      ...fetchOptions,
+      headers,
+    });
+  } catch (err) {
+    const baseMsg = err instanceof Error ? err.message : "Network error";
+    throw new Error(
+      `Unable to reach CivicPredict API (${getApiBase()}): ${baseMsg}. Verify backend is running and CORS allows this origin.`
+    );
+  }
 
-  if (res.status === 401 && typeof window !== "undefined") {
+  if (res.status === 401 && !skipAuthRedirect && typeof window !== "undefined") {
     clearTokens();
     if (!window.location.pathname.startsWith("/login")) {
       window.location.href = "/login";
@@ -75,6 +101,17 @@ export async function apiFetch<T>(
   return json.data as T;
 }
 
+export async function publicApiFetch<T>(
+  endpoint: string,
+  options: RequestInit = {}
+): Promise<T> {
+  return apiFetch<T>(endpoint, {
+    ...options,
+    includeAuth: false,
+    skipAuthRedirect: true,
+  });
+}
+
 export async function apiUpload<T>(endpoint: string, formData: FormData): Promise<T> {
   const token = getAccessToken();
   const headers: Record<string, string> = {};
@@ -82,11 +119,18 @@ export async function apiUpload<T>(endpoint: string, formData: FormData): Promis
     headers["Authorization"] = `Bearer ${token}`;
   }
 
-  const res = await fetch(`${getApiBase()}${endpoint}`, {
-    method: "POST",
-    headers,
-    body: formData,
-  });
+  const normalizedPath = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
+  let res: Response;
+  try {
+    res = await fetch(`${getApiBase()}${normalizedPath}`, {
+      method: "POST",
+      headers,
+      body: formData,
+    });
+  } catch (err) {
+    const baseMsg = err instanceof Error ? err.message : "Network error";
+    throw new Error(`Upload failed to reach CivicPredict API (${getApiBase()}): ${baseMsg}`);
+  }
 
   if (res.status === 401 && typeof window !== "undefined") {
     clearTokens();
@@ -118,9 +162,23 @@ export async function apiUpload<T>(endpoint: string, formData: FormData): Promis
 }
 
 export function getWebSocketUrl(): string {
-  if (process.env.NEXT_PUBLIC_WS_URL) return `${process.env.NEXT_PUBLIC_WS_URL}/ws/dashboard`;
+  if (process.env.NEXT_PUBLIC_WS_URL) {
+    return `${process.env.NEXT_PUBLIC_WS_URL.replace(/\/+$/, "")}/ws/dashboard`;
+  }
+  if (process.env.NEXT_PUBLIC_API_URL) {
+    try {
+      const apiUrl = new URL(process.env.NEXT_PUBLIC_API_URL);
+      const wsProto = apiUrl.protocol === "https:" ? "wss:" : "ws:";
+      return `${wsProto}//${apiUrl.host}/ws/dashboard`;
+    } catch {
+      // Fall through to browser host logic
+    }
+  }
   if (typeof window !== "undefined") {
-    if ((window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") && window.location.port === "3000") {
+    if (
+      (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") &&
+      window.location.port === "3000"
+    ) {
       return `ws://${window.location.hostname}:8000/ws/dashboard`;
     }
     const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
