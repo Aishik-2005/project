@@ -1,10 +1,12 @@
 """CivicPredict FastAPI Application Entrypoint."""
 import asyncio
 import json
+import logging
 from contextlib import asynccontextmanager
 from typing import Set
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from sqlalchemy import select
 
 from app.api.v1.api import api_router
@@ -110,6 +112,13 @@ app.add_middleware(
 
 # Mount API Routers
 app.include_router(api_router, prefix=settings.API_V1_STR)
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    """Prevent internal stack traces or secrets from leaking in 500 responses."""
+    logging.getLogger(__name__).exception("Unhandled server error on %s %s", request.method, request.url.path)
+    return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 
 
 @app.get("/health", tags=["Health"])

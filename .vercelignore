@@ -20,3 +20,4 @@ frontend/vitest.config.ts
 frontend/tsconfig.tsbuildinfo
 docker-compose.yml
 pytest.ini
+render.yaml
